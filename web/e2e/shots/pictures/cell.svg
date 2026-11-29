@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><title>A plant cell</title>
+  <rect width="800" height="560" fill="#f6f3ea"/>
+  <rect x="50" y="40" width="700" height="480" rx="70" fill="#8fbf6a"/>
+  <rect x="68" y="58" width="664" height="444" rx="56" fill="#d9efc2"/>
+  <path d="M330 130c90-36 250-30 310 30s50 190-20 240-230 60-300 10-70-110-40-160 10-100 50-120z" fill="#bfe3f2" stroke="#86bfd8" stroke-width="5"/>
+  <circle cx="190" cy="330" r="88" fill="#c9a7dd" stroke="#9a6fb8" stroke-width="6"/>
+  <circle cx="206" cy="318" r="30" fill="#8a5aab"/>
+  <g fill="#5d9c45" stroke="#417a2e" stroke-width="5">
+    <ellipse cx="190" cy="130" rx="56" ry="28" transform="rotate(-14 190 130)"/>
+    <ellipse cx="300" cy="96" rx="50" ry="24" transform="rotate(8 300 96)"/>
+    <ellipse cx="668" cy="180" rx="26" ry="52" transform="rotate(-8 668 180)"/>
+    <ellipse cx="640" cy="420" rx="54" ry="27" transform="rotate(-28 640 420)"/>
+    <ellipse cx="350" cy="462" rx="54" ry="24"/>
+  </g>
+  <g fill="none" stroke="#417a2e" stroke-width="5" stroke-linecap="round">
+    <path d="M158 138l64-16M272 92l56 8M660 150l16 60M612 434l56-28M318 462h64"/>
+  </g>
+  <g fill="#f0a45d" stroke="#cf7d31" stroke-width="5">
+    <ellipse cx="112" cy="214" rx="36" ry="18" transform="rotate(62 112 214)"/>
+    <ellipse cx="520" cy="468" rx="38" ry="18" transform="rotate(-6 520 468)"/>
+    <ellipse cx="560" cy="92" rx="38" ry="18" transform="rotate(6 560 92)"/>
+  </g>
+</svg>

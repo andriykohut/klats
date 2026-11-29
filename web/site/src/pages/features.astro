@@ -1,0 +1,238 @@
+---
+import { Image } from "astro:assets";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Download from "../components/Download.astro";
+import Shot from "../components/Shot.astro";
+import { type Lang, type QuestionType, strings } from "../i18n";
+import Page from "../layouts/Page.astro";
+import { findShot } from "../shots";
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = "uk" } = Astro.props;
+const t = strings[lang].features;
+
+// The field of the palette that web/e2e/shots/features.shots.ts takes each
+// type in, which goes around its screen.
+const FIELDS: Record<QuestionType, string> = {
+  single: "#0c6b66",
+  multi: "#0c6b66",
+  truefalse: "#0c6b66",
+  grid: "#0c6b66",
+  short: "#5a3fd6",
+  number: "#5a3fd6",
+  order: "#1f2a4a",
+  match: "#1f2a4a",
+  groups: "#1f2a4a",
+  hotspot: "#e9e4ff",
+  label: "#e9e4ff",
+  gaps: "#463ee9",
+  bank: "#463ee9",
+  highlight: "#463ee9",
+  open: "#0c6b66",
+};
+
+const types = (Object.keys(t.types.list) as QuestionType[]).map((type) => {
+  const src = findShot(lang, `type-${type}`);
+  if (!src) {
+    throw new Error(
+      `missing screenshot src/assets/shots/${lang}/type-${type}.png`,
+    );
+  }
+  const [name, text] = t.types.list[type];
+  return { type, name, text, src };
+});
+---
+
+<Page lang={lang} page="features" title={t.title}>
+  <div class="wrap">
+    <section class="types">
+      <h1>{t.title}</h1>
+      <p class="lead">{t.lead}</p>
+      <h2>{t.types.h}</h2>
+      <p>{t.types.p}</p>
+      <ul>
+        {
+          types.map(({ type, name, text, src }) => (
+            <li>
+              <div class="field" style={`--field: ${FIELDS[type]}`}>
+                <div class="sheet">
+                  <Image src={src} alt={t.types.alt} width={440} densities={[1, 2]} loading="lazy" />
+                </div>
+              </div>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+    {
+      t.sections.map((section) => (
+        <section class="part">
+          <h2>{section.h}</h2>
+          {section.rows.map((row, i) => (
+            <div class:list={["row", { flip: i % 2 }]}>
+              <div>
+                <h3>{row.h}</h3>
+                <p>{row.p}</p>
+                {row.link && (
+                  <a href={`${getRelativeLocaleUrl(lang, row.link.page)}#${row.link.hash}`}>
+                    {row.link.text}
+                  </a>
+                )}
+              </div>
+              <Shot lang={lang} name={row.shot} />
+            </div>
+          ))}
+        </section>
+      ))
+    }
+    <section class="more">
+      <h2>{t.more}</h2>
+      <div class="cards">
+        {
+          t.cards.map(([title, text]) => (
+            <div class="card">
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+    <section class="end">
+      <Download lang={lang} />
+    </section>
+  </div>
+</Page>
+
+<style>
+  .types {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  h1 {
+    font-size: 34px;
+    margin-bottom: 14px;
+  }
+
+  h2 {
+    font-size: 26px;
+  }
+
+  .types h2 {
+    margin: 36px 0 8px;
+  }
+
+  .types p {
+    color: var(--muted);
+  }
+
+  .types .lead {
+    font-size: 19px;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 28px 20px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The sheet fills the frame below a short screen, so a row's frames end level. */
+  .field {
+    flex: 1;
+    display: flex;
+    padding: 10px 10px 0;
+    border-radius: 14px;
+    background: var(--field);
+    overflow: hidden;
+  }
+
+  .sheet {
+    flex: 1;
+    border-radius: 22px 22px 0 0;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .sheet img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  li h3 {
+    margin-top: 12px;
+    font: 800 17px/1.35 Manrope, "Segoe UI", system-ui, sans-serif;
+  }
+
+  li p {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .part {
+    padding-top: 48px;
+    border-top: 1px solid var(--line);
+  }
+
+  .part .row:first-of-type {
+    border-top: 0;
+    padding-top: 20px;
+  }
+
+  .more h2 {
+    font-size: 26px;
+  }
+
+  @media (max-width: 760px) {
+    .types {
+      padding-top: 32px;
+      padding-bottom: 32px;
+    }
+
+    .part {
+      padding-top: 32px;
+    }
+
+    h1 {
+      font-size: 27px;
+    }
+
+    h2,
+    .more h2 {
+      font-size: 22px;
+    }
+  }
+
+  /* On a phone the types swipe sideways, the next one peeking in. */
+  @media (max-width: 620px) {
+    ul {
+      grid-auto-flow: column;
+      grid-template-columns: none;
+      grid-auto-columns: 84%;
+      gap: 12px;
+      margin: 20px -16px 0;
+      padding: 0 16px 8px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding: 0 16px;
+    }
+
+    li {
+      scroll-snap-align: start;
+    }
+  }
+</style>

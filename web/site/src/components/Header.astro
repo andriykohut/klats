@@ -21,6 +21,7 @@ const current = (p: string) => (p === page ? "page" : undefined);
       {t.name}
     </a>
     <nav>
+      <a href={getRelativeLocaleUrl(lang, "features")} aria-current={current("features")}>{t.nav.features}</a>
       <a href={getRelativeLocaleUrl(lang, "install")} aria-current={current("install")}>{t.nav.install}</a>
       <a href={getRelativeLocaleUrl(lang, "faq")} aria-current={current("faq")}>{t.nav.help}</a>
       <a href={getRelativeLocaleUrl(other, page)} lang={other} hreflang={other}>{t.nav.other}</a>
@@ -69,7 +70,8 @@ const current = (p: string) => (p === page ? "page" : undefined);
   nav {
     margin-left: auto;
     display: flex;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 4px 24px;
     opacity: 0.9;
   }
 
@@ -80,7 +82,7 @@ const current = (p: string) => (p === page ? "page" : undefined);
     }
 
     nav {
-      gap: 16px;
+      gap: 4px 16px;
     }
   }
 </style>

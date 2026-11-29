@@ -113,6 +113,83 @@ const t = strings[lang];
     border-radius: 12px;
   }
 
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 28px;
+    align-items: center;
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  .row > * {
+    min-width: 0;
+  }
+
+  .row,
+  .more,
+  .end {
+    border-top: 1px solid var(--line);
+  }
+
+  .flip {
+    grid-template-columns: 1.25fr 1fr;
+  }
+
+  .flip > .shot {
+    order: -1;
+  }
+
+  .row h2,
+  .row h3,
+  .more h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .row p,
+  .card p {
+    color: var(--muted);
+  }
+
+  .more {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  .more h2 {
+    margin-bottom: 14px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .card {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .card h3 {
+    font: 800 17px/1.35 Manrope, "Segoe UI", system-ui, sans-serif;
+    margin-bottom: 4px;
+  }
+
+  .card p {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .end {
+    padding-top: 40px;
+    padding-bottom: 48px;
+    text-align: center;
+  }
+
   .prose {
     max-width: 824px;
     padding-top: 48px;
@@ -151,6 +228,20 @@ const t = strings[lang];
       padding: 0 16px;
     }
 
+    .row,
+    .flip {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .flip > .shot {
+      order: 0;
+    }
+
+    .cards {
+      grid-template-columns: 1fr 1fr;
+    }
+
     .prose {
       padding-top: 32px;
     }
@@ -162,6 +253,12 @@ const t = strings[lang];
     .prose h2 {
       font-size: 21px;
       margin-top: 36px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .cards {
+      grid-template-columns: 1fr;
     }
   }
 </style>

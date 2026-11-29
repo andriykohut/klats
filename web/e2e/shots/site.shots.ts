@@ -1,15 +1,14 @@
 /*
- * The four screens of the app that the site shows, captured from the real
- * app in each language into web/site/src/assets/shots/<lang>/. Six students
- * of class 7-Б take a nine-question test on networks: the live journal is
- * taken with one finished, one offline and the rest part-way through, the
+ * The screens of a lesson that the site shows, captured from the real app in
+ * each language into web/site/src/assets/shots/<lang>/. Six students of class
+ * 7-Б take a nine-question test on networks: the live journal and the board
+ * are taken with one finished, one offline and the rest part-way through, the
  * results once all have finished. The six students' own sheets stay in
  * Ukrainian, since they join before the teacher app switches language and
  * none of them is captured. The teacher's screens, the test, the class name
  * and the join screen, through the computer's remembered `klats.lang`,
  * follow the capture's language.
  */
-import { join } from "node:path";
 import type { SittingInfo } from "@klats/shared/generated/wire.ts";
 import type { Page } from "@playwright/test";
 import {
@@ -25,8 +24,7 @@ import {
   test,
   until,
 } from "../fixtures";
-
-type Lang = "uk" | "en";
+import { type Lang, setLanguage, shotPath, teacherApi } from "./common";
 
 /** A question of the test and how a student answers it. */
 interface Item {
@@ -368,14 +366,7 @@ const answered = (cells: string[]) =>
   cells.filter((c) => c === "correct" || c === "wrong").length;
 
 const shot = (page: Page, lang: Lang, name: string) =>
-  page.screenshot({
-    path: join(
-      import.meta.dirname,
-      "../../site/src/assets/shots",
-      lang,
-      `${name}.png`,
-    ),
-  });
+  page.screenshot({ path: shotPath(lang, name) });
 
 for (const lang of ["uk", "en"] as const) {
   test(`the site's screenshots in ${lang}`, async ({ klats }) => {
@@ -383,16 +374,16 @@ for (const lang of ["uk", "en"] as const) {
     const locale = { locale: lang };
     const teacher = await klats.teacher("/live");
     const origin = new URL(teacher.url()).origin;
-    // The teacher's session cookie authorizes these calls.
-    const api = async <T>(method: string, path: string, data?: unknown) => {
-      const res = await teacher.request.fetch(origin + path, { method, data });
-      if (!res.ok()) {
-        throw new Error(
-          `${method} ${path}: ${res.status()} ${await res.text()}`,
-        );
-      }
-      return (res.status() === 204 ? undefined : await res.json()) as T;
-    };
+    const api = teacherApi(teacher);
+    // The board shows the network's address; the real one is this machine's.
+    await teacher.route("**/api/network", async (route) => {
+      const response = await route.fetch();
+      const network = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...network, url: "http://192.168.1.15" },
+      });
+    });
 
     const testId = await klats.create(
       items.map((i) => i.question),
@@ -438,15 +429,7 @@ for (const lang of ["uk", "en"] as const) {
       }
     }
 
-    // Every save sends the whole settings, and a data folder started with
-    // -port has no saved port yet.
-    const settings = await api<{ port: number }>("GET", "/api/settings");
-    const network = await api<{ port: number }>("GET", "/api/network");
-    await api("PUT", "/api/settings", {
-      ...settings,
-      port: settings.port || network.port,
-      language: lang,
-    });
+    await setLanguage(api, lang);
 
     // The server calls a computer offline after 15 s without a request.
     await until(
@@ -469,6 +452,20 @@ for (const lang of ["uk", "en"] as const) {
       teacher.getByText(m.ev_offline({ name: away }, locale)),
     ).toBeVisible();
     await shot(teacher, lang, "live");
+
+    const board = teacher.getByRole("dialog", {
+      name: m.live_show_board({}, locale),
+    });
+    await teacher
+      .getByRole("button", { name: m.live_show_board({}, locale) })
+      .click();
+    const qr = board.getByRole("img", { name: m.board_qr({}, locale) });
+    await expect(qr).toBeVisible();
+    await qr.evaluate((img: HTMLImageElement) => img.decode());
+    await shot(teacher, lang, "board");
+    await board
+      .getByRole("button", { name: m.action_close({}, locale) })
+      .click();
 
     for (const [i, s] of STUDENTS.entries()) {
       const page = computers[i];
