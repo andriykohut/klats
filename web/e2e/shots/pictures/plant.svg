@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><title>A flowering plant</title>
+  <rect width="800" height="560" fill="#eaf5fb"/>
+  <rect y="392" width="800" height="168" fill="#b98a5e"/>
+  <rect y="392" width="800" height="16" fill="#8f6642"/>
+  <g fill="none" stroke="#f2dfc4" stroke-linecap="round">
+    <path d="M400 396v120" stroke-width="12"/>
+    <path d="M400 420c-40 10-80 30-100 70M400 430c44 10 84 28 108 64M400 460c-20 14-40 34-46 64M400 466c22 14 40 34 48 62" stroke-width="7"/>
+  </g>
+  <path d="M400 400V200" stroke="#4f9143" stroke-width="16" stroke-linecap="round"/>
+  <path d="M400 340c-40-70-120-80-180-60 30 60 110 100 180 60z" fill="#6db35c" stroke="#4f9143" stroke-width="5"/>
+  <path d="M400 310c40-64 116-70 172-48-30 56-108 88-172 48z" fill="#6db35c" stroke="#4f9143" stroke-width="5"/>
+  <path d="M240 288c50 8 110 24 156 48M554 268c-50 6-108 20-150 40" fill="none" stroke="#4f9143" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#f2784b" stroke="#cf5429" stroke-width="5">
+    <ellipse cx="400" cy="76" rx="32" ry="50"/>
+    <ellipse cx="400" cy="76" rx="32" ry="50" transform="rotate(60 400 136)"/>
+    <ellipse cx="400" cy="76" rx="32" ry="50" transform="rotate(120 400 136)"/>
+    <ellipse cx="400" cy="76" rx="32" ry="50" transform="rotate(180 400 136)"/>
+    <ellipse cx="400" cy="76" rx="32" ry="50" transform="rotate(240 400 136)"/>
+    <ellipse cx="400" cy="76" rx="32" ry="50" transform="rotate(300 400 136)"/>
+  </g>
+  <circle cx="400" cy="136" r="34" fill="#ffcf4a" stroke="#d9a21b" stroke-width="5"/>
+</svg>

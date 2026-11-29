@@ -20,6 +20,5 @@ and the next build shows it in place of the box.
 | `mac-not-opened`      | macOS refusing to open Klats on its first launch                     | Mac, step 3     | uk, en          |
 | `mac-privacy`         | System Settings → Privacy & Security with «Усе одно відкрити»        | Mac, step 4     | uk, en          |
 
-The app's own screens (`live`, `builder`, `student` and `results` in
-`src/assets/shots/<lang>/`) are not slots: they are captured from Klats
-itself.
+The app's own screens, the other files in `src/assets/shots/<lang>/`, are not
+slots: `make site-shots` captures them from Klats itself.

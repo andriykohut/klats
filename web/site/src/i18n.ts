@@ -19,14 +19,60 @@ export interface Slot {
 }
 
 /** The app screens in src/assets/shots/<lang>/. */
-export type ShotName = "live" | "builder" | "student" | "results";
+export type ShotName =
+  | "live"
+  | "builder"
+  | "student"
+  | "results"
+  | "formulas"
+  | "code"
+  | "ai"
+  | "draw"
+  | "board"
+  | "offline";
+
+/** The question types; each has a screen, type-<type>.png, beside the others. */
+export type QuestionType =
+  | "single"
+  | "multi"
+  | "truefalse"
+  | "grid"
+  | "short"
+  | "number"
+  | "order"
+  | "match"
+  | "groups"
+  | "hotspot"
+  | "label"
+  | "gaps"
+  | "bank"
+  | "highlight"
+  | "open";
+
+/** A part of the Features page: a heading and the features under it. */
+export interface FeatureSection {
+  h: string;
+  rows: {
+    h: string;
+    p: string;
+    shot: ShotName;
+    /** A help page, by its path below the language root, that says more. */
+    link?: { text: string; page: string; hash: string };
+  }[];
+}
 
 const uk = {
   name: "Клац",
   description:
     "Безкоштовна програма для тестів у комп’ютерному класі: без інтернету, без реєстрації й без установлення на учнівські ПК.",
-  nav: { install: "Як установити", help: "Допомога", other: "EN" },
+  nav: {
+    features: "Можливості",
+    install: "Як установити",
+    help: "Допомога",
+    other: "EN",
+  },
   footer: {
+    features: "Можливості",
     install: "Як установити",
     firstLesson: "Перший урок",
     faq: "Питання й відповіді",
@@ -49,6 +95,12 @@ const uk = {
     builder: "Редактор тесту з питанням і варіантами відповідей",
     student: "Екран учня з полем для коду тесту",
     results: "Результати класу з оцінками кожного учня",
+    formulas: "Питання з таблицею й формулами у відповідях на екрані учня",
+    code: "Питання з кодом Python на екрані учня",
+    ai: "Вікно «Скласти з ШІ» з відповіддю чат-бота й розпізнаними питаннями",
+    draw: "Налаштування тесту: скільки питань з кожного тегу отримає учень",
+    board: "Екран для дошки: адреса, код тесту й QR-код",
+    offline: "Екран учня без зв’язку: відповіді збережено на комп’ютері",
   } satisfies Record<ShotName, string>,
   front: {
     title: "Клац — тести в комп’ютерному класі",
@@ -85,6 +137,115 @@ const uk = {
       ["Кожному — свої питання", "Випадковий набір за тегами."],
       ["Без реєстрації", "Дані не залишають школу."],
       ["Безкоштовно", "Відкритий код, ліцензія GPL."],
+    ],
+  },
+  features: {
+    title: "Можливості",
+    lead: "Усе, що вміє Клац: від першого питання до оцінок у файлі Excel.",
+    types: {
+      h: "15 типів питань",
+      p: "Усі, крім розгорнутої відповіді, Клац перевіряє сам. За частково правильну відповідь можна дати частину балів.",
+      alt: "Екран учня з питанням такого типу",
+      list: {
+        single: ["Одна відповідь", "Учень обирає одну відповідь"],
+        multi: ["Кілька відповідей", "Учень позначає всі правильні відповіді"],
+        truefalse: [
+          "Правда чи неправда",
+          "Кілька тверджень, кожне — правда чи неправда",
+        ],
+        grid: ["Таблиця вибору", "Один вибір у кожному рядку"],
+        short: ["Коротка відповідь", "Слово або фраза"],
+        number: ["Число", "Точне, з похибкою або діапазон"],
+        order: ["Послідовність", "Розставити в правильному порядку"],
+        match: ["Відповідності", "З’єднати пари"],
+        groups: ["Групування", "Розкласти за групами"],
+        hotspot: ["Місце на зображенні", "Клацнути потрібне місце"],
+        label: ["Підписи", "Перетягнути підписи на місця"],
+        gaps: ["Пропуски в тексті", "Вписати або обрати зі списку"],
+        bank: ["Слова в текст", "Перетягнути слова в пропуски"],
+        highlight: ["Виділення слів", "Знайти помилки чи потрібні слова"],
+        open: ["Розгорнута відповідь", "Перевіряє вчитель"],
+      } satisfies Record<QuestionType, [string, string]>,
+    },
+    sections: [
+      {
+        h: "Складання тесту",
+        rows: [
+          {
+            h: "Формули, таблиці, зображення й звук",
+            p: "Усе це можна додати в питання, а формули, індекси й зображення — ще й у відповіді.",
+            shot: "formulas",
+          },
+          {
+            h: "Код із підсвічуванням",
+            p: "Python, C++, Pascal, JavaScript, HTML і CSS.",
+            shot: "code",
+          },
+          {
+            h: "Питання від будь-якого чат-бота",
+            p: "Опишіть тест, вставте запит у чат-бот, а його відповідь — у Клац. Одразу видно, які питання розпізнано.",
+            shot: "ai",
+            link: { text: "Як скласти тест з ШІ", page: "faq", hash: "ai" },
+          },
+          {
+            h: "Кожному — свої питання",
+            p: "Позначте питання тегами й вкажіть, скільки взяти з кожної теми. Кожен учень отримає свій випадковий набір.",
+            shot: "draw",
+          },
+        ],
+      },
+      {
+        h: "Під час уроку",
+        rows: [
+          {
+            h: "Учні заходять за кодом",
+            p: "Покажіть на дошці адресу й код або надішліть учням посилання. Підійдуть і шкільні ПК, і телефони.",
+            shot: "board",
+            link: {
+              text: "Урок на телефонах",
+              page: "first-lesson",
+              hash: "phones",
+            },
+          },
+          {
+            h: "Журнал наживо",
+            p: "Хто що відповів, хто без зв’язку, хто перейшов в інше вікно. Учневі можна додати 5 хвилин або пересадити його за інший ПК — відповіді збережуться.",
+            shot: "live",
+          },
+          {
+            h: "Зник Wi-Fi — тест триває",
+            p: "Відповіді зберігаються на комп’ютері учня й надходять до вас, щойно повернеться зв’язок. Інтернет для тесту не потрібен: досить мережі школи.",
+            shot: "offline",
+          },
+        ],
+      },
+      {
+        h: "Після уроку",
+        rows: [
+          {
+            h: "Оцінки й результати за темами",
+            p: "Оцінки готові одразу, а бали за тегами показують, що варто повторити. Будь-який бал можна змінити, а весь журнал — експортувати в Excel.",
+            shot: "results",
+          },
+        ],
+      },
+    ] as FeatureSection[],
+    more: "А ще",
+    cards: [
+      ["Час на тест", "На кожного учня або спільний час завершення."],
+      [
+        "Проти списування",
+        "Перемішуйте питання й відповіді, дозволяйте рух лише вперед.",
+      ],
+      [
+        "Шкала на вибір",
+        "12-бальна з вашими порогами, відсотки або «зараховано / не зараховано».",
+      ],
+      ["Що бачать учні в кінці", "Оцінку, оцінку й помилки або нічого."],
+      ["Старі тести", "Файли .mtf відкриваються самі."],
+      ["Обмін тестами", "Передайте тест колезі файлом .klats."],
+      ["Резервна копія", "Тести, класи й результати в одному файлі."],
+      ["Кольори", "П’ять палітр для екрана учня."],
     ],
   },
   install: {
@@ -294,8 +455,14 @@ const en: typeof uk = {
   name: "Klats",
   description:
     "A free program for tests in the computer lab: no internet, no sign-up and nothing to install on the students’ PCs.",
-  nav: { install: "How to install", help: "Help", other: "УК" },
+  nav: {
+    features: "Features",
+    install: "How to install",
+    help: "Help",
+    other: "УК",
+  },
   footer: {
+    features: "Features",
     install: "How to install",
     firstLesson: "First lesson",
     faq: "Questions and answers",
@@ -318,6 +485,13 @@ const en: typeof uk = {
     builder: "The test editor with a question and its choices",
     student: "The student screen with the test code field",
     results: "Class results with each student’s grade",
+    formulas:
+      "A question with a table and formula answers on the student screen",
+    code: "A question with Python code on the student screen",
+    ai: "The “Write with AI” window with a chatbot’s reply and the questions found in it",
+    draw: "Test settings: how many questions of each tag a student gets",
+    board: "The board screen: the address, the test code and a QR code",
+    offline: "The student screen offline: answers are kept on the computer",
   },
   front: {
     title: "Klats — tests in the computer lab",
@@ -354,6 +528,119 @@ const en: typeof uk = {
       ["Questions of their own", "A random set by tag."],
       ["No sign-up", "Data never leaves the school."],
       ["Free", "Open source, GPL licence."],
+    ],
+  },
+  features: {
+    title: "Features",
+    lead: "Everything Klats can do, from the first question to grades in an Excel file.",
+    types: {
+      h: "15 question types",
+      p: "Klats checks them all itself, except the written answer. A partly right answer can earn partial credit.",
+      alt: "The student screen with a question of this type",
+      list: {
+        single: ["One answer", "The student picks one answer"],
+        multi: ["Several answers", "The student ticks every correct answer"],
+        truefalse: ["True or false", "Several statements, each true or false"],
+        grid: ["Choice grid", "One choice in each row"],
+        short: ["Short answer", "A word or phrase"],
+        number: ["Number", "Exact, with a tolerance or a range"],
+        order: ["Ordering", "Put in the right order"],
+        match: ["Matching", "Connect the pairs"],
+        groups: ["Grouping", "Sort into groups"],
+        hotspot: ["Spot on an image", "Click the right spot"],
+        label: ["Labels", "Drag labels into place"],
+        gaps: ["Gaps in text", "Type in or pick from a list"],
+        bank: ["Words into text", "Drag words into the gaps"],
+        highlight: ["Highlight words", "Find mistakes or the right words"],
+        open: ["Written answer", "Checked by the teacher"],
+      },
+    },
+    sections: [
+      {
+        h: "Building a test",
+        rows: [
+          {
+            h: "Formulas, tables, pictures and sound",
+            p: "Questions can hold all of these. Answers can hold formulas, sub- and superscripts and pictures too.",
+            shot: "formulas",
+          },
+          {
+            h: "Highlighted code",
+            p: "Python, C++, Pascal, JavaScript, HTML and CSS.",
+            shot: "code",
+          },
+          {
+            h: "Questions from any chatbot",
+            p: "Describe the test, paste the prompt into a chatbot and its reply into Klats. You see at once which questions were recognised.",
+            shot: "ai",
+            link: {
+              text: "How to write a test with AI",
+              page: "faq",
+              hash: "ai",
+            },
+          },
+          {
+            h: "Questions of their own",
+            p: "Tag the questions and say how many to take from each topic. Every student gets a random set of their own.",
+            shot: "draw",
+          },
+        ],
+      },
+      {
+        h: "During the lesson",
+        rows: [
+          {
+            h: "Students join with a code",
+            p: "Show the address and the code on the board, or send students a link. School PCs and phones both work.",
+            shot: "board",
+            link: {
+              text: "A lesson on phones",
+              page: "first-lesson",
+              hash: "phones",
+            },
+          },
+          {
+            h: "A live journal",
+            p: "Who answered what, who is offline, who switched to another window. Give a student 5 more minutes or move them to another PC, and their answers stay.",
+            shot: "live",
+          },
+          {
+            h: "Wi-Fi drops, the test goes on",
+            p: "Answers are kept on the student’s computer and reach you as soon as the connection is back. The test needs no internet, only the school network.",
+            shot: "offline",
+          },
+        ],
+      },
+      {
+        h: "After the lesson",
+        rows: [
+          {
+            h: "Grades and results by topic",
+            p: "Grades are ready straight away, and the scores by tag show what to go over again. You can change the points of any answer and export the whole journal to Excel.",
+            shot: "results",
+          },
+        ],
+      },
+    ],
+    more: "And also",
+    cards: [
+      ["Time limits", "For each student, or one end time for all."],
+      [
+        "Harder to copy",
+        "Shuffle the questions and answers, and let students only go forward.",
+      ],
+      [
+        "Your grading scale",
+        "The 12-point scale with your thresholds, percent, or pass/fail.",
+      ],
+      [
+        "What students see at the end",
+        "The grade, the grade and mistakes, or nothing.",
+      ],
+      ["Old tests", ".mtf files just open."],
+      ["Sharing tests", "Pass a test to a colleague as a .klats file."],
+      ["Backup", "Tests, classes and results in one file."],
+      ["Colours", "Five palettes for the student screen."],
     ],
   },
   install: {
