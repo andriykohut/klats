@@ -285,8 +285,8 @@ export function newQuestion(type: string): Question {
  * that names it, and gives every other option a new empty one, so that each
  * pair has its own); the body among gaps, word bank and highlight, without the
  * target marks going to gaps or bank, and without the gaps and formulas going
- * to highlight; and the image between hotspot and labels. The tags stay,
- * whatever the type. Every other field starts as {@link newQuestion} has it.
+ * to highlight; and the image between hotspot and labels. The tags, the hint
+ * and the explanation stay, whatever the type. Every other field starts as {@link newQuestion} has it.
  * Converting to the question's own type returns it as it is.
  */
 export function convertQuestion(q: Question, type: string): Question {
@@ -298,6 +298,8 @@ export function convertQuestion(q: Question, type: string): Question {
     points: q.points,
   };
   if (q.tags) out.tags = q.tags;
+  if (q.hint) out.hint = q.hint;
+  if (q.explanation) out.explanation = q.explanation;
   // The server clears a field its type does not use, so only a type that uses
   // it holds the teacher's choice.
   if (HAS_PARTIAL.has(q.type)) out.partial = q.partial;

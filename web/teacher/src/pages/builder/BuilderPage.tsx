@@ -413,6 +413,7 @@ function Builder({ doc, first }: { doc: TestDoc; first?: string }) {
               key={question.id}
               question={question}
               known={known}
+              settings={test.settings}
               focusText={fresh === question.id ? 1 : 0}
               onChange={(fn) => updateQuestion(question.id, fn)}
               onDelete={() => mayDelete() && removeQuestion(question.id)}

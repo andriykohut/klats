@@ -1,5 +1,5 @@
 .t-dialog.s-dialog {
-  width: min(900px, 94vw);
+  width: min(950px, 94vw);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   padding-block: 22px 18px;

@@ -307,6 +307,17 @@ test("convertQuestion keeps what it can", () => {
   expect(single2.options.map((o) => o.target)).toEqual([undefined, undefined]);
 });
 
+test("convertQuestion keeps the hint and the explanation", () => {
+  const q: Question = {
+    ...newQuestion("single"),
+    hint: { content: textDoc("Підказка"), cost: 1 },
+    explanation: textDoc("Пояснення"),
+  };
+  const open = convertQuestion(q, "open");
+  expect(open.hint).toEqual(q.hint);
+  expect(open.explanation).toEqual(q.explanation);
+});
+
 test("convertQuestion starts a field the source type does not use at the new type's default", () => {
   // A saved single-choice question has partial false: the server clears what a type does not use.
   const single = { ...newQuestion("single"), partial: false };

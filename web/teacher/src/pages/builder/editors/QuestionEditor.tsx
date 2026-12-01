@@ -1,4 +1,4 @@
-import type { Question } from "@klats/shared/generated/testfmt.ts";
+import type { Question, Settings } from "@klats/shared/generated/testfmt.ts";
 import { m } from "@klats/shared/paraglide/messages.js";
 import type { ComponentType } from "react";
 import { RichField } from "../RichField";
@@ -6,6 +6,7 @@ import { TYPE_INFO } from "../types";
 import { BankEditor } from "./BankEditor";
 import { ChoiceEditor } from "./ChoiceEditor";
 import { EditorHead, Grading } from "./EditorHead";
+import { Extras } from "./Extras";
 import { GapsEditor } from "./GapsEditor";
 import { GridEditor } from "./GridEditor";
 import { GroupsEditor } from "./GroupsEditor";
@@ -47,16 +48,18 @@ const EDITORS: Record<string, ComponentType<EditorProps>> = {
 
 /**
  * Edits one question: the head (see {@link EditorHead}), the question text
- * (for a type with a body, an instruction above it), the editor of the type's own parts
- * and the scoring choice (see {@link Grading}). Every edit goes through
+ * (for a type with a body, an instruction above it), the editor of the type's own parts,
+ * the scoring choice (see {@link Grading}), and the hint and the explanation
+ * (see {@link Extras}). Every edit goes through
  * `onChange` as a function of the newest question. Removing an item goes
  * through `onRemoveItem`, which owns the undo. The question text takes focus
  * when `focusText` is not 0. `known` holds the test's tags with their counts,
- * for the head's suggestions.
+ * for the head's suggestions, and `settings` are the test's.
  */
 export function QuestionEditor(props: {
   question: Question;
   known: [string, number][];
+  settings: Settings;
   focusText: number;
   onChange: (fn: (q: Question) => Question) => void;
   onDelete: () => void;
@@ -88,6 +91,13 @@ export function QuestionEditor(props: {
         />
       )}
       <Grading question={q} onChange={onChange} />
+      <Extras
+        question={q}
+        reveal={props.settings.reveal}
+        explain={props.settings.explain}
+        onChange={onChange}
+        onRemoveItem={props.onRemoveItem}
+      />
     </div>
   );
 }
