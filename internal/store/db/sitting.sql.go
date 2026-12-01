@@ -282,6 +282,22 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 	return err
 }
 
+const insertHint = `-- name: InsertHint :exec
+INSERT INTO hints (participant_id, question_id, opened_at) VALUES (?, ?, ?)
+ON CONFLICT DO NOTHING
+`
+
+type InsertHintParams struct {
+	ParticipantID string
+	QuestionID    string
+	OpenedAt      int64
+}
+
+func (q *Queries) InsertHint(ctx context.Context, arg InsertHintParams) error {
+	_, err := q.db.ExecContext(ctx, insertHint, arg.ParticipantID, arg.QuestionID, arg.OpenedAt)
+	return err
+}
+
 const insertMovedDevice = `-- name: InsertMovedDevice :exec
 INSERT OR IGNORE INTO moved_devices (device_token, participant_id) VALUES (?, ?)
 `
@@ -522,6 +538,34 @@ func (q *Queries) ListDeviceLabels(ctx context.Context, sittingID string) ([]Lis
 	for rows.Next() {
 		var i ListDeviceLabelsRow
 		if err := rows.Scan(&i.Token, &i.Label); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHints = `-- name: ListHints :many
+SELECT h.participant_id, h.question_id, h.opened_at FROM hints h JOIN participants p ON p.id = h.participant_id
+WHERE p.sitting_id = ?
+`
+
+func (q *Queries) ListHints(ctx context.Context, sittingID string) ([]Hint, error) {
+	rows, err := q.db.QueryContext(ctx, listHints, sittingID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Hint
+	for rows.Next() {
+		var i Hint
+		if err := rows.Scan(&i.ParticipantID, &i.QuestionID, &i.OpenedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

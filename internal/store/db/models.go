@@ -53,6 +53,12 @@ type Event struct {
 	ResolvedAt sql.NullInt64
 }
 
+type Hint struct {
+	ParticipantID string
+	QuestionID    string
+	OpenedAt      int64
+}
+
 type MovedDevice struct {
 	DeviceToken   string
 	ParticipantID string

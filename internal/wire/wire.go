@@ -85,6 +85,17 @@ type PickBody struct {
 	Code        string `json:"code"`
 }
 
+// HintRequest is the body of a student device's request to open a question's
+// hint.
+type HintRequest struct {
+	QuestionID string `json:"questionId"`
+}
+
+// HintResponse is the hint a device asked to open, as a rich.Doc.
+type HintResponse struct {
+	Content json.RawMessage `json:"content"`
+}
+
 // FocusRequest is the body of a student device's focus report. Left is true
 // when the page lost focus.
 type FocusRequest struct {
@@ -134,7 +145,7 @@ type TestResponse struct {
 }
 
 // StudentQuestion is a question as a student sees it: what is shown and what
-// can be picked, never what is right.
+// can be picked, never what is right. Hint is set when the question has one.
 type StudentQuestion struct {
 	ID      string          `json:"id"`
 	Type    string          `json:"type"`
@@ -144,6 +155,14 @@ type StudentQuestion struct {
 	Body    json.RawMessage `json:"body,omitempty"`
 	Gaps    []StudentGap    `json:"gaps,omitempty"`
 	Image   *testfmt.Image  `json:"image,omitempty"`
+	Hint    *StudentHint    `json:"hint,omitempty"`
+}
+
+// StudentHint is a question's hint. Paid is set when opening it costs points.
+// Content, a rich.Doc, is set only once the participant has opened it.
+type StudentHint struct {
+	Paid    bool            `json:"paid"`
+	Content json.RawMessage `json:"content,omitempty"`
 }
 
 type StudentOption struct {
@@ -259,12 +278,13 @@ type FinishResult struct {
 // LiveSnapshot is the teacher's live view of the running sitting or, until
 // the next one starts, of the last ended one. Kicked participants are left
 // out. QuestionPct has one entry per question: the percent of answers to it
-// that score full points, or nil while there are none; written answers waiting
-// for the teacher are left out. Events lists the pinned events waiting for a
+// that are correct (see grading.Result.Full), or nil while there are none; written
+// answers waiting for the teacher are left out. Events lists the pinned events waiting for a
 // decision, then the 20 newest others, newest first. Drawn is set when the
 // sitting's test has draw lines (see [testfmt.Settings.Draw]); only then
 // QuestionTexts holds the plain text of each test question (see
 // [testfmt.Question.PlainText]), in test order, cut at 120 runes with "…".
+// HasHints is set when a question of the test has a hint.
 type LiveSnapshot struct {
 	Sitting       SittingInfo `json:"sitting"`
 	Counts        Counts      `json:"counts"`
@@ -273,6 +293,7 @@ type LiveSnapshot struct {
 	Events        []Event     `json:"events"`
 	Drawn         bool        `json:"drawn"`
 	QuestionTexts []string    `json:"questionTexts,omitempty"`
+	HasHints      bool        `json:"hasHints"`
 }
 
 // Counts sums up the live view. ClassSize is 0 for a sitting without a class
@@ -289,13 +310,14 @@ type Counts struct {
 // Cells has one entry per question of the test, in test order, unless
 // [LiveSnapshot.Drawn]: then Order holds the 0-based test index of each
 // question the participant got, in their own order, and Cells has one entry
-// per Order entry, in the same order. A cell is "correct" (full points),
-// "wrong" (answered with fewer), "pending" (a written answer the teacher has
+// per Order entry, in the same order. A cell is "correct" (full points before the cost
+// of a hint), "wrong" (answered with fewer), "pending" (a written answer the teacher has
 // not graded), "current" (while writing, the question after the last one
 // answered in the participant's own order) or "empty". Status is "writing",
 // "offline" or "finished". Grade is set once finished, on the scale of
 // [SittingInfo.Scale]; Pending counts the "pending" cells, which Grade scores
-// as 0.
+// as 0. Hints holds the index in Cells of every question whose hint the
+// participant opened, ascending; it is never nil.
 type LiveRow struct {
 	ParticipantID  string   `json:"participantId"`
 	Name           string   `json:"name"`
@@ -303,6 +325,7 @@ type LiveRow struct {
 	DeviceLabel    string   `json:"deviceLabel"`
 	Cells          []string `json:"cells"`
 	Order          []int    `json:"order,omitempty"`
+	Hints          []int    `json:"hints"`
 	Status         string   `json:"status"`
 	Grade          *int     `json:"grade"`
 	Pending        int      `json:"pending"`
@@ -319,7 +342,8 @@ type LiveRow struct {
 // [testfmt.Settings.Draw]); ResultRow.Order gives each row's own order.
 // Tags lists the test's question tags in order of first appearance through
 // its questions, each with the whole class's share of points on it; it is
-// empty, never nil, when no question has a tag.
+// empty, never nil, when no question has a tag. HasHints is set when a question
+// of the test has a hint.
 type AssignmentResults struct {
 	Scale        string           `json:"scale"`
 	AssignmentID string           `json:"assignmentId"`
@@ -332,6 +356,7 @@ type AssignmentResults struct {
 	Questions    []ResultQuestion `json:"questions"`
 	Rows         []ResultRow      `json:"rows"`
 	Tags         []TagScore       `json:"tags"`
+	HasHints     bool             `json:"hasHints"`
 }
 
 // TagScore is a question tag with a share of points on its questions:
@@ -346,7 +371,7 @@ type TagScore struct {
 
 // ResultQuestion is a question of the results table, as the assignment's test
 // snapshot has it, answer key included: the teacher may have edited the test
-// since. Correct is the number of rows that scored full points on it, and
+// since. Correct is the number of rows that have it in CorrectIDs, and
 // CorrectPct is that count as a percent of the rows that got the question
 // (see ResultRow.NotAsked) and whose answer is not waiting for the teacher's
 // points (see ResultRow.PendingIDs), or nil when there is no such row. A
@@ -362,8 +387,11 @@ type ResultQuestion struct {
 
 // ResultRow is one participant's result, in Ukrainian order of Name. Grade is
 // on the scale of [AssignmentResults.Scale]. Points has one entry per
-// question, teacher overrides applied; Overridden lists the ids of the
-// overridden questions. Writing is set while the participant is
+// question, teacher overrides applied and the cost of an opened hint taken off
+// (see grading.Total); Overridden lists the ids of the overridden questions,
+// and Given maps each to the points the teacher set, before that cost. Hints
+// lists, in test order, the questions whose hint the participant opened, and
+// CorrectIDs those answered correctly (see grading.Result.Full). Writing is set while the participant is
 // still writing in the running sitting, and DurationSec is 0 until they
 // finish. SittingDate is when the participant's sitting started.
 // Answers maps question id to the answer, for answered questions; Verdicts
@@ -395,6 +423,9 @@ type ResultRow struct {
 	Answers       map[string]testfmt.Answer  `json:"answers"`
 	Verdicts      map[string]map[string]bool `json:"verdicts"`
 	Overridden    []string                   `json:"overridden"`
+	Given         map[string]float64         `json:"given"`
+	Hints         []string                   `json:"hints"`
+	CorrectIDs    []string                   `json:"correctIds"`
 	Late          []string                   `json:"late"`
 	NotAsked      []string                   `json:"notAsked"`
 	Order         []string                   `json:"order"`

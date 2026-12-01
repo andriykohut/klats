@@ -751,3 +751,18 @@ func TestLimiterSweepKeepsLiveKeys(t *testing.T) {
 		t.Errorf("keys after the sweep = %d, want only d and ip", n)
 	}
 }
+
+func TestHintRoute(t *testing.T) {
+	v := setupWith(t, func(tst *testfmt.Test, _ *media.Store) {
+		tst.Questions[0].Hint = &testfmt.Hint{Content: rich("Підказка"), Cost: 0.5}
+	})
+	wantError(t, v.do("POST", "/api/hint", "short", wire.HintRequest{QuestionID: "q1"}), 400, "invalid_device")
+	wantError(t, v.do("POST", "/api/hint", devA, wire.HintRequest{QuestionID: "q1"}), 404, "not_joined")
+	v.enter(t, devA, "Шевченко")
+	w := v.do("POST", "/api/hint", devA, wire.HintRequest{QuestionID: "q1"})
+	wantStatus(t, w, 200)
+	if res := decodeBody[wire.HintResponse](t, w); string(res.Content) != string(rich("Підказка")) {
+		t.Errorf("content = %s", res.Content)
+	}
+	wantError(t, v.do("POST", "/api/hint", devA, wire.HintRequest{QuestionID: "q2"}), 404, "not_found")
+}

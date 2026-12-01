@@ -31,7 +31,7 @@ func (e *Engine) Results(assignmentID string) (wire.AssignmentResults, error) {
 	}
 	out := wire.AssignmentResults{
 		Scale: t.Settings.Scale.Kind, AssignmentID: asg.ID, TestTitle: t.Title, ClassName: asg.ClassName.String,
-		Exported: asg.ExportedAt.Valid, ExportStale: asg.ExportStale == 1, ResultsRev: asg.ResultsRev, Drawn: len(t.Settings.Draw) > 0,
+		Exported: asg.ExportedAt.Valid, ExportStale: asg.ExportStale == 1, ResultsRev: asg.ResultsRev, Drawn: len(t.Settings.Draw) > 0, HasHints: hasHints(t),
 		Questions: []wire.ResultQuestion{}, Rows: []wire.ResultRow{},
 	}
 	full, rated := make([]int, len(t.Questions)), make([]int, len(t.Questions))
@@ -49,7 +49,7 @@ func (e *Engine) Results(assignmentID string) (wire.AssignmentResults, error) {
 				ParticipantID: p.id, Name: p.name, ClassName: cmp.Or(p.class, asg.ClassName.String),
 				Points: make([]float64, len(t.Questions)), Earned: r.Earned, Max: r.Max, Grade: r.Grade, PendingIDs: []string{},
 				SittingDate: s.StartedAt, Answers: map[string]testfmt.Answer{}, Verdicts: r.Verdicts, Overridden: []string{}, Late: []string{},
-				NotAsked: []string{}, Order: []string{}, Writing: p.state == stateWriting,
+				NotAsked: []string{}, Order: []string{}, Hints: []string{}, CorrectIDs: []string{}, Given: map[string]float64{}, Writing: p.state == stateWriting,
 			}
 			if p.finishedAt > 0 {
 				row.DurationSec = int(max(0, p.finishedAt-p.joinedAt) / 1000)
@@ -67,14 +67,19 @@ func (e *Engine) Results(assignmentID string) (wire.AssignmentResults, error) {
 				row.Points[i] = r.PerQuestion[question.ID]
 				if r.Full[question.ID] {
 					full[i]++
+					row.CorrectIDs = append(row.CorrectIDs, question.ID)
 				}
 				ans := p.answers[question.ID]
 				if !ans.IsEmpty() {
 					row.Answers[question.ID] = ans
 				}
-				_, overridden := p.overrides[question.ID]
+				given, overridden := p.overrides[question.ID]
 				if overridden {
 					row.Overridden = append(row.Overridden, question.ID)
+					row.Given[question.ID] = given
+				}
+				if p.hints[question.ID] {
+					row.Hints = append(row.Hints, question.ID)
 				}
 				if grading.IsPending(question, ans, overridden) {
 					row.PendingIDs = append(row.PendingIDs, question.ID)

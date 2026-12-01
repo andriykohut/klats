@@ -473,7 +473,7 @@ func (e *Engine) Tick() {
 // grade grades the participant against their own questions of the sitting's
 // test snapshot.
 func (a *active) grade(p *participant) grading.Result {
-	return grading.Total(a.testOf(p), p.answers, p.overrides, nil)
+	return grading.Total(a.testOf(p), p.answers, p.overrides, p.hints)
 }
 
 // finishResult returns what the participant's device is told of its grade,
