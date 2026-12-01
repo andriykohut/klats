@@ -72,6 +72,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* «100%» has twice the width of a 12-point grade. */
+.k-grade[data-scale="percent"] {
+  transform: scale(0.5);
+}
+
 .k-grade-of {
   margin-top: calc(8 * var(--k-px));
   color: var(--k-muted);
@@ -327,6 +332,15 @@
   .k-finish-list .k-ring {
     width: calc(180 * var(--k-px));
     height: calc(180 * var(--k-px));
+  }
+
+  .k-finish-list .k-grade {
+    font-size: calc(68 * var(--k-px));
+  }
+
+  .k-finish-list .k-verdict-icon {
+    width: calc(76 * var(--k-px));
+    height: calc(76 * var(--k-px));
   }
 
   .k-expl {

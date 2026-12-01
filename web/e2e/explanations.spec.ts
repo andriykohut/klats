@@ -10,6 +10,7 @@ import {
   png,
   question,
   questionOf,
+  settledBox,
   type TestQuestion,
   test,
 } from "./fixtures";
@@ -199,6 +200,43 @@ test("other settings show no explanations", async ({ klats }) => {
   await expect(mistakes).toBeVisible();
   await expect(page.getByText(WHY_BITS)).toBeHidden();
 });
+
+for (const [size, open] of [
+  ["a computer", "computer"],
+  ["a phone", "phone"],
+] as const) {
+  test(`a grade of 100% fits its ring on ${size}`, async ({ klats }) => {
+    const scale = {
+      kind: "percent",
+      thresholds: [16, 25, 33, 41, 50, 58, 66, 75, 83, 91, 100],
+      pass: 50,
+    };
+    const { code } = await klats.start([BITS], {
+      settings: { ...REVEAL.settings, scale },
+    });
+    const page = await klats[open]();
+    await joinAs(page, klats, code, NAME);
+    await pick(page, BITS, "8");
+    await finish(page);
+    const fits = async () => {
+      const ring = page.getByRole("img", {
+        name: m.finish_grade({ grade: "100%" }),
+      });
+      await expect(ring.getByText("100%")).toBeVisible();
+      const [outer, text] = [
+        await settledBox(ring),
+        await settledBox(ring.getByText("100%")),
+      ];
+      // The hole is 0.75 of the ring.
+      expect(text.width).toBeLessThan(outer.width * 0.75);
+    };
+    await expect(later(page)).toBeVisible();
+    await fits();
+    await klats.end();
+    await expect(entry(page, 1)).toBeVisible();
+    await fits();
+  });
+}
 
 for (const [size, open] of [
   ["a computer", "computer"],

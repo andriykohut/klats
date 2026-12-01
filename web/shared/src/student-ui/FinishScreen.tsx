@@ -34,9 +34,9 @@ const CROSS = "M6 6l12 12M18 6L6 18";
  * instead of waiting for the grade.
  *
  * The result's `show` is the test's reveal setting. With "mistakes", the
- * numbers of the questions short of full points sit under the counts, pending
- * or not, and «Без помилок» stands there once none are left and nothing is
- * pending. With "nothing", the ring stays unfilled, so it shows no share of
+ * numbers of the questions not answered correctly sit under the counts,
+ * pending or not, and «Без помилок» stands there once none are left and
+ * nothing is pending. With "nothing", the ring stays unfilled, so it shows no share of
  * any scale, and holds a check; the sheet says only that the result went to
  * the teacher.
  *
@@ -144,7 +144,7 @@ export function FinishScreen({
                   <path d={verdict === false ? CROSS : CHECK} />
                 </svg>
               ) : (
-                <span className="k-grade">
+                <span className="k-grade" data-scale={scale}>
                   {graded ? <motion.span>{shown}</motion.span> : "?"}
                   {scale === "percent" && "%"}
                 </span>
