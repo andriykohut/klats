@@ -256,23 +256,44 @@ type Status struct {
 }
 
 // FinishResult is the grade a student sees: no correct answers, only how many
-// of the Total questions the participant got scored full points. Grade is on
+// of the Total questions the participant got are correct, meaning full points
+// before the cost of a hint. Grade is on
 // the scale kind Scale (testfmt.Scale.Kind) of the test: 1-12, a percent, or 1
 // for a pass and 0 for a fail. Pending is set while a written answer waits for
 // the teacher's points; Grade and Correct count it as 0 until then.
 //
-// Show is the test's testfmt.Settings.Reveal. With "mistakes", Wrong holds
-// the participant's own 1-based numbers, ascending, of the questions short
-// of full points, unanswered ones included and pending written answers left
-// out. With "nothing", Grade, Correct and Pending are zero and Wrong is empty.
+// Show is the test's testfmt.Settings.Reveal. With "mistakes" and
+// "explanations", Wrong holds the participant's own 1-based numbers, ascending,
+// of the questions that are not correct, unanswered ones included and pending
+// written answers left out. With "nothing", Grade, Correct and Pending are zero
+// and Wrong is empty.
+//
+// Explanations is filled only with "explanations", in the participant's own
+// order, and only once the test's testfmt.Settings.Explain allows it: from the
+// participant's finish, or from the end of the sitting. Until then Later says
+// that some will come.
 type FinishResult struct {
-	Scale   string `json:"scale"`
-	Show    string `json:"show"`
-	Grade   int    `json:"grade"`
-	Correct int    `json:"correct"`
-	Total   int    `json:"total"`
-	Pending bool   `json:"pending"`
-	Wrong   []int  `json:"wrong,omitempty"`
+	Scale        string        `json:"scale"`
+	Show         string        `json:"show"`
+	Grade        int           `json:"grade"`
+	Correct      int           `json:"correct"`
+	Total        int           `json:"total"`
+	Pending      bool          `json:"pending"`
+	Wrong        []int         `json:"wrong,omitempty"`
+	Explanations []Explanation `json:"explanations,omitempty"`
+	Later        bool          `json:"later,omitempty"`
+}
+
+// Explanation is the explanation of one question a participant got, with the
+// question's text; both are rich.Docs. Number is the question's 1-based place
+// in the participant's own order. Mark is "right" for a correct answer,
+// "pending" for a written one waiting for the teacher's points and "wrong" for
+// any other, a missing one included.
+type Explanation struct {
+	Number  int             `json:"number"`
+	Mark    string          `json:"mark"`
+	Text    json.RawMessage `json:"text"`
+	Content json.RawMessage `json:"content"`
 }
 
 // LiveSnapshot is the teacher's live view of the running sitting or, until

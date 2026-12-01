@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -337,5 +338,192 @@ func TestWrittenAnswerHintCost(t *testing.T) {
 	}
 	if s := heartbeat(t, e, devA, 0); s.Result == nil || len(s.Result.Wrong) != 0 || s.Result.Correct != 1 {
 		t.Errorf("result = %+v, want no mistake", s.Result)
+	}
+}
+
+// explained returns n questions (see singles) with the explanation «Бо N» on
+// every question but the second.
+func explained(n int) []testfmt.Question {
+	qs := singles(n)
+	for i := range qs {
+		if i != 1 {
+			qs[i].Explanation = rich("Бо " + qs[i].ID)
+		}
+	}
+	return qs
+}
+
+func explainAt(when string) testfmt.Settings {
+	return testfmt.Settings{Reveal: testfmt.RevealExplanations, Explain: when}
+}
+
+// said returns the explanations of the result as "number mark text: content".
+func said(r wire.FinishResult) []string {
+	out := []string{}
+	for _, x := range r.Explanations {
+		out = append(out, fmt.Sprintf("%d %s %s: %s", x.Number, x.Mark, plain(x.Text), plain(x.Content)))
+	}
+	return out
+}
+
+func plain(raw json.RawMessage) string {
+	var doc struct {
+		Content []struct {
+			Content []struct{ Text string }
+		}
+	}
+	_ = json.Unmarshal(raw, &doc)
+	if len(doc.Content) == 0 || len(doc.Content[0].Content) == 0 {
+		return ""
+	}
+	return doc.Content[0].Content[0].Text
+}
+
+func endSitting(t *testing.T, e *Engine) {
+	t.Helper()
+	if err := e.End(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestExplanationsWaitForTheEnd(t *testing.T) {
+	e, st := setupDoc(t, explainAt(testfmt.ExplainEnd), explained(3))
+	info := start(t, e, nil)
+	p := enter(t, e, info.Code, devA, "Шевченко")
+	enter(t, e, info.Code, devB, "Франко")
+	submit(t, e, devA, change(p, "q1", 1, "o0"), change(p, "q3", 1, "o1"))
+
+	want := []string{"1 right Питання: Бо q1", "3 wrong Питання: Бо q3"}
+	early := finish(t, e, devA)
+	if early.Show != "explanations" || !slices.Equal(early.Wrong, []int{2, 3}) || early.Correct != 1 || !early.Later || len(early.Explanations) != 0 {
+		t.Errorf("before the end: %+v", early)
+	}
+	if raw, _ := json.Marshal(heartbeat(t, e, devA, 0)); strings.Contains(string(raw), "Бо q") {
+		t.Errorf("the status holds an explanation before the end: %s", raw)
+	}
+	endSitting(t, e)
+	r := heartbeat(t, e, devA, 0).Result
+	if r == nil || r.Later || !slices.Equal(said(*r), want) || !slices.Equal(r.Wrong, []int{2, 3}) {
+		t.Errorf("after the end: %+v", r)
+	}
+	if r := heartbeat(t, newEngine(t, st, events.New()), devA, 0).Result; r == nil || !slices.Equal(said(*r), want) {
+		t.Errorf("after a restart: %+v", r)
+	}
+}
+
+func TestExplanationsAtFinish(t *testing.T) {
+	e, _ := setupDoc(t, explainAt(testfmt.ExplainFinish), explained(1))
+	info := start(t, e, nil)
+	p := enter(t, e, info.Code, devA, "Шевченко")
+	enter(t, e, info.Code, devB, "Франко")
+	submit(t, e, devA, change(p, "q1", 1, "o0"))
+	if r := finish(t, e, devA); r.Later || !slices.Equal(said(r), []string{"1 right Питання: Бо q1"}) {
+		t.Errorf("finish = %+v", r)
+	}
+	if s := heartbeat(t, e, devB, 0); s.Result != nil {
+		t.Errorf("a student still writing gets %+v", s.Result)
+	}
+}
+
+func TestExplanationsUnsettled(t *testing.T) {
+	e, _ := setupDoc(t, explainAt(testfmt.ExplainEnd), explained(1))
+	info := start(t, e, nil)
+	enter(t, e, info.Code, devA, "Шевченко")
+	endSitting(t, e)
+	if s := heartbeat(t, e, devA, 1); s.Result != nil {
+		t.Errorf("with a change to send: result = %+v, want none", s.Result)
+	}
+	if s := heartbeat(t, e, devA, 0); s.Result == nil || !slices.Equal(said(*s.Result), []string{"1 wrong Питання: Бо q1"}) {
+		t.Errorf("settled: result = %+v", s.Result)
+	}
+}
+
+func TestExplanationsOwnOrder(t *testing.T) {
+	s := explainAt(testfmt.ExplainFinish)
+	s.ShuffleQuestions, s.Draw = true, []testfmt.DrawLine{{Count: 5}}
+	e, _ := setupDoc(t, s, explained(12))
+	info := start(t, e, nil)
+	enter(t, e, info.Code, devA, "Шевченко")
+	order, _ := resumed(t, e, devA)
+	want := []string{}
+	for i, id := range order {
+		if id != "q2" {
+			want = append(want, fmt.Sprintf("%d wrong Питання: Бо %s", i+1, id))
+		}
+	}
+	if r := finish(t, e, devA); !slices.Equal(said(r), want) {
+		t.Errorf("order %v: explanations = %v, want %v", order, said(r), want)
+	}
+}
+
+func TestExplanationMarks(t *testing.T) {
+	qs := singles(5)
+	qs[0].Hint = &testfmt.Hint{Content: rich("Підказка"), Cost: 0.5}
+	qs[1].Type, qs[1].Partial, qs[1].Points = "multi", true, 2
+	qs[1].Options[1].Correct = true
+	qs[1].Options = append(qs[1].Options, testfmt.Option{ID: "o2", Content: rich("може")})
+	qs = append(qs, testfmt.Question{ID: "q6", Type: "open", Text: rich("Питання"), Points: 1})
+	for i := range qs {
+		qs[i].Explanation = rich("Бо")
+	}
+	e, _ := setupDoc(t, explainAt(testfmt.ExplainFinish), qs)
+	info := start(t, e, nil)
+	p := enter(t, e, info.Code, devA, "Шевченко")
+	openHint(t, e, devA, "q1")
+	submit(t, e, devA,
+		change(p, "q1", 1, "o0"), // right, with a paid hint
+		change(p, "q2", 1, "o0"), // partly right
+		change(p, "q3", 1, "o1"), // wrong; q4 stays unanswered
+		change(p, "q5", 1, "o0"),
+		typedChange(p, "q6", 1, testfmt.Answer{Text: "Бо так"}),
+	)
+	marks := func(r wire.FinishResult) []string {
+		out := []string{}
+		for _, x := range r.Explanations {
+			out = append(out, x.Mark)
+		}
+		return out
+	}
+	if got, want := marks(finish(t, e, devA)), []string{"right", "wrong", "wrong", "wrong", "right", "pending"}; !slices.Equal(got, want) {
+		t.Errorf("marks = %v, want %v", got, want)
+	}
+	one := 1.0
+	if err := e.SetOverride(info.AssignmentID, p.ID, "q6", &one); err != nil {
+		t.Fatal(err)
+	}
+	if got := marks(*heartbeat(t, e, devA, 0).Result); got[5] != "right" {
+		t.Errorf("graded in full: mark = %q, want right", got[5])
+	}
+}
+
+func TestExplanationsOnlyWithTheirReveal(t *testing.T) {
+	for _, reveal := range []string{testfmt.RevealGrade, testfmt.RevealMistakes, testfmt.RevealNothing} {
+		for _, when := range []string{testfmt.ExplainEnd, testfmt.ExplainFinish} {
+			e, _ := setupDoc(t, testfmt.Settings{Reveal: reveal, Explain: when}, explained(2))
+			info := start(t, e, nil)
+			enter(t, e, info.Code, devA, "Шевченко")
+			if r := finish(t, e, devA); r.Later || len(r.Explanations) != 0 {
+				t.Errorf("%s, %s, at finish: %+v", reveal, when, r)
+			}
+			endSitting(t, e)
+			if r := heartbeat(t, e, devA, 0).Result; r == nil || r.Later || len(r.Explanations) != 0 {
+				t.Errorf("%s, %s, at the end: %+v", reveal, when, r)
+			}
+		}
+	}
+}
+
+func TestNoExplanationsToWaitFor(t *testing.T) {
+	qs := singles(2)
+	qs[0].Explanation = rich("")
+	e, _ := setupDoc(t, explainAt(testfmt.ExplainEnd), qs)
+	info := start(t, e, nil)
+	enter(t, e, info.Code, devA, "Шевченко")
+	if r := finish(t, e, devA); r.Later || len(r.Explanations) != 0 || !slices.Equal(r.Wrong, []int{1, 2}) {
+		t.Errorf("finish = %+v", r)
+	}
+	endSitting(t, e)
+	if r := heartbeat(t, e, devA, 0).Result; r == nil || r.Later || len(r.Explanations) != 0 {
+		t.Errorf("after the end: %+v", r)
 	}
 }
