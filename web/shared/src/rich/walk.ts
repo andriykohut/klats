@@ -23,14 +23,18 @@ type Question = StudentQuestion & {
 };
 
 /**
- * Returns the fields of `test` in reading order: each question's text and
- * body, its options and targets, then the question's own picture. A field has
+ * Returns the fields of `test` in reading order: each question's text, opened
+ * hint and body, its options and targets, then the question's own picture. A field has
  * a rich document, a picture, or both.
  */
 export function fieldsOf(test: StudentTest): Field[] {
   const fields: Field[] = [];
   for (const q of test.questions as Question[]) {
-    fields.push({ content: q.text }, { content: q.body });
+    fields.push(
+      { content: q.text },
+      { content: q.hint?.content },
+      { content: q.body },
+    );
     fields.push(...q.options, ...(q.targets ?? []), { image: q.image });
   }
   return fields;

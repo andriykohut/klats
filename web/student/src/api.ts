@@ -1,6 +1,7 @@
 import type {
   ClientError,
   FinishResult,
+  HintResponse,
   JoinInfo,
   NamesTaken,
   Participant,
@@ -116,6 +117,10 @@ export const loadTest = () => call<TestResponse>(base, "/api/test");
 
 export const heartbeat = (pending: number) =>
   call<Status>(base, "/api/heartbeat", { pending });
+
+/** Opens the question's hint, which costs what the test says, however often it is called. */
+export const openHint = (questionId: string) =>
+  call<HintResponse>(base, "/api/hint", { questionId });
 
 export const finish = () => call<FinishResult>(base, "/api/finish", {});
 

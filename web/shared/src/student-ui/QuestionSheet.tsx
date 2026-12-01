@@ -13,9 +13,10 @@ import type { StudentQuestion } from "../generated/wire";
 import { m } from "../paraglide/messages.js";
 import type { MessagePart } from "../paraglide/runtime.js";
 import { chipText } from "../questionTypes";
-import { RichView } from "../rich/RichView";
+import { type RichDoc, RichView } from "../rich/RichView";
 import { AnswerArea } from "./answers/AnswerArea";
 import { BADGE_LETTERS } from "./badges";
+import { HintButton, HintPanel } from "./Hint";
 import { countBelow } from "./layout";
 import { popIn, sheet } from "./motion";
 import "./student-ui.css";
@@ -30,6 +31,12 @@ export interface QuestionSheetProps {
   /** Called with the whole new answer. Left out where nothing can be answered. */
   onChange?: (answer: Answer) => void;
   readOnly?: boolean;
+  /**
+   * Called when the student presses «Підказка» of a hint not opened yet;
+   * resolves to false when it could not be fetched. Left out where hints do
+   * not open.
+   */
+  onHint?: () => Promise<boolean>;
   /** What sits at the sheet's top right, over the question, such as the test's `Timer`. */
   timer?: ReactNode;
   /** Buttons for the sheet's footer, such as Skip and Next. */
@@ -38,8 +45,8 @@ export interface QuestionSheetProps {
 
 /**
  * One question on the white sheet: its number, the chip that says how to
- * answer, the text and the answer area of the question's type (see
- * {@link AnswerArea}).
+ * answer, the pill that opens its hint, the text, the opened hint and the
+ * answer area of the question's type (see {@link AnswerArea}).
  *
  * What overflows scrolls while the footer stays in place, with a fade and a
  * «Ще N відповіді нижче» button over the cut edge until the last element
@@ -116,12 +123,24 @@ export function QuestionSheet(props: QuestionSheetProps) {
             <div className="k-of">{m.of_total({ total })}</div>
           </div>
           <div className="k-sheet-body" ref={bodyRef}>
-            <span className="k-chip" id={chipId}>
-              {chipText(question.type)}
-            </span>
+            <div className="k-chiprow">
+              <span className="k-chip" id={chipId}>
+                {chipText(question.type)}
+              </span>
+              {question.hint && !question.hint.content && (
+                <HintButton onOpen={props.onHint} disabled={props.readOnly} />
+              )}
+            </div>
             <div className="k-qtext" id={textId}>
               <RichView doc={question.text} />
             </div>
+            {question.hint && (
+              <div aria-live="polite">
+                {question.hint.content && (
+                  <HintPanel doc={question.hint.content as RichDoc} />
+                )}
+              </div>
+            )}
             <AnswerArea
               question={question}
               answer={props.answer}

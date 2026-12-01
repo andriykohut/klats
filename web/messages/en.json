@@ -44,6 +44,10 @@
     }
   ],
   "keys_hint": "{#kbd}{letters}{/kbd} or {#kbd}{digits}{/kbd} pick an answer, {#kbd}Enter{/kbd} moves on",
+  "hint_open": "Hint",
+  "hint_ask_title": "Open the hint?",
+  "hint_ask_text": "You will get fewer points for this question.",
+  "hint_ask_confirm": "Open",
   "progress_label": "Progress",
   "progress_value": "{answered} of {total} answered",
   "progress_question_answered": "Question {number}, answered",

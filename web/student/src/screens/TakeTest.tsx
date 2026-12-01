@@ -4,8 +4,9 @@ import type { StudentTest } from "@klats/shared/generated/wire.ts";
 import { m } from "@klats/shared/paraglide/messages.js";
 import { QuestionSheet } from "@klats/shared/student-ui/QuestionSheet.tsx";
 import { useIsPresent } from "motion/react";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { keyToOption } from "../input/keyboard";
+import { AskHint } from "./AskHint";
 
 /**
  * One question of the test on its sheet, with Skip and Next (Finish on the
@@ -14,12 +15,14 @@ import { keyToOption } from "../input/keyboard";
  * {@link keyToOption}). Enter means Next, except while a text field other than
  * a one-line answer field (marked `data-enter-next`) or the question grid has
  * focus. `timer` sits at the sheet's top right; `readOnly` locks the answers.
+ * A hint that costs points asks before `onHint` opens it.
  */
 export function TakeTest({
   test,
   index,
   answers,
   onAnswer,
+  onHint,
   onGo,
   onReview,
   readOnly,
@@ -29,6 +32,7 @@ export function TakeTest({
   index: number;
   answers: Record<string, Answer>;
   onAnswer: (questionId: string, answer: Answer) => void;
+  onHint: (questionId: string) => Promise<boolean>;
   onGo: (index: number) => void;
   onReview: () => void;
   readOnly?: boolean;
@@ -41,6 +45,16 @@ export function TakeTest({
   const answered = isAnswered(q, answers[q.id]);
   const last = index === test.questions.length - 1;
   const next = () => (last ? onReview() : onGo(index + 1));
+  // Takes the student's answer while the dialog asks about the hint.
+  const [asked, setAsked] = useState<((open: boolean) => void) | null>(null);
+  const openHint = async () => {
+    if (q.hint?.paid) {
+      const open = await new Promise<boolean>((done) => setAsked(() => done));
+      setAsked(null);
+      if (!open) return true;
+    }
+    return onHint(q.id);
+  };
   // A sheet on its way out must not take keys meant for the next one.
   const present = useIsPresent();
 
@@ -74,34 +88,38 @@ export function TakeTest({
   });
 
   return (
-    <QuestionSheet
-      number={index + 1}
-      total={test.questions.length}
-      question={q}
-      answer={answers[q.id]}
-      onChange={(a) => onAnswer(q.id, a)}
-      readOnly={readOnly}
-      timer={timer}
-    >
-      <button type="button" className="s-btn s-btn-quiet" onClick={next}>
-        <span>{m.test_skip()}</span>
-      </button>
-      <button
-        type="button"
-        className="s-btn"
-        disabled={!answered}
-        onClick={next}
+    <>
+      <QuestionSheet
+        number={index + 1}
+        total={test.questions.length}
+        question={q}
+        answer={answers[q.id]}
+        onChange={(a) => onAnswer(q.id, a)}
+        readOnly={readOnly}
+        onHint={openHint}
+        timer={timer}
       >
-        <span>{last ? m.test_finish() : m.test_next()}</span>
-      </button>
-    </QuestionSheet>
+        <button type="button" className="s-btn s-btn-quiet" onClick={next}>
+          <span>{m.test_skip()}</span>
+        </button>
+        <button
+          type="button"
+          className="s-btn"
+          disabled={!answered}
+          onClick={next}
+        >
+          <span>{last ? m.test_finish() : m.test_next()}</span>
+        </button>
+      </QuestionSheet>
+      <AskHint isOpen={asked !== null} onAnswer={(open) => asked?.(open)} />
+    </>
   );
 }
 
 /**
  * Whether the keys belong elsewhere: a field that takes text has focus, or a
- * popover marked `data-keys-off` is open (the question grid, a gap's choice
- * list). Answer tiles are radio and checkbox inputs, so those do not count.
+ * popover or dialog marked `data-keys-off` is open (the question grid, a gap's
+ * choice list, the question about a hint). Answer tiles are radio and checkbox inputs, so those do not count.
  */
 function typing(): boolean {
   const el = document.activeElement;

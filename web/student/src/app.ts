@@ -21,7 +21,7 @@ import * as api from "./api";
 import { loadHighlighter } from "./code";
 import { watchFocus } from "./input/focus";
 import { loadMath } from "./math";
-import { preloadMedia, releaseMedia, retryMedia } from "./media";
+import { moreMedia, preloadMedia, releaseMedia, retryMedia } from "./media";
 import { route } from "./route";
 import { ApiError, Connection, type ConnectionState } from "./sync/connection";
 import { AnswerQueue } from "./sync/queue";
@@ -521,6 +521,36 @@ export function answer(questionId: string, a: Answer): void {
     saveFailed: session.queue.saveFailed,
   });
   save({ index: state.index });
+}
+
+/**
+ * Opens the hint of the question: it is in the test from then on, as it is
+ * when the test loads again. Resolves to false when the teacher's computer
+ * did not answer or refused, which the student may try again: a hint whose
+ * reply was lost costs once.
+ */
+export async function openHint(questionId: string): Promise<boolean> {
+  const s = session;
+  try {
+    const { content } = await api.openHint(questionId);
+    if (!state.test || session !== s) return true;
+    const questions = state.test.questions.map((q) =>
+      q.id === questionId && q.hint
+        ? { ...q, hint: { ...q.hint, content } }
+        : q,
+    );
+    const test = { ...state.test, questions };
+    update({ test });
+    moreMedia(test);
+    loadFormulas(test);
+    loadHighlighting(test);
+    return true;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) {
+      await follow({ state: "kicked" });
+    }
+    return false;
+  }
 }
 
 export function go(index: number): void {

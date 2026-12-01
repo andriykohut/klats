@@ -51,6 +51,18 @@
   color: var(--k-muted);
 }
 
+.k-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8 * var(--k-px)) calc(10 * var(--k-px));
+}
+
+/* Clear of the timer, at h:mm:ss too. */
+.k-sheet[data-timed] .k-chiprow {
+  padding-right: calc(170 * var(--k-px));
+}
+
 .k-chip {
   display: inline-block;
   padding: calc(7 * var(--k-px)) calc(14 * var(--k-px));
@@ -309,6 +321,10 @@
   .k-sheet-timer {
     top: calc(24 * var(--k-px));
     right: calc(20 * var(--k-px));
+  }
+
+  .k-sheet[data-timed] .k-chiprow {
+    padding-right: 0;
   }
 
   .k-more {

@@ -22,7 +22,8 @@ import type { AnswerProps } from "./AnswerArea";
  * font (never below the pixel floors). The sheet owns `density` and shows it
  * as `data-density`, which the stylesheets key on, so each step is measured
  * after it is on screen. All of this is measured before the first paint, and
- * again when the scroller resizes, fonts load or a picture loads or fails.
+ * again when the scroller resizes, fonts load, a picture loads or fails, or the
+ * hint opens.
  *
  * Each tile is marked `data-more-item` for the sheet's overflow cue. Picking a
  * tile by key scrolls it into view.
@@ -57,8 +58,9 @@ export function ChoiceAnswers({
 
   // Keyed on content, so a caller rebuilding the array costs no remeasure.
   // Single and multiple choice share this component, so a builder preview that
-  // switches between them refits as well.
-  useLayoutEffect(restart, [optionsKey, question.type]);
+  // switches between them refits as well. An opened hint takes room above.
+  const hintOpen = !!question.hint?.content;
+  useLayoutEffect(restart, [optionsKey, question.type, hintOpen]);
 
   useLayoutEffect(() => {
     const scroller = rootRef.current?.closest<HTMLElement>(".k-sheet-scroll");

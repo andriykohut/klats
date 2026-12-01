@@ -45,6 +45,10 @@
     }
   ],
   "keys_hint": "{#kbd}{letters}{/kbd} або {#kbd}{digits}{/kbd} — обрати відповідь, {#kbd}Enter{/kbd} — далі",
+  "hint_open": "Підказка",
+  "hint_ask_title": "Відкрити підказку?",
+  "hint_ask_text": "За це питання ви отримаєте менше балів.",
+  "hint_ask_confirm": "Відкрити",
   "progress_label": "Прогрес",
   "progress_value": "Відповідей: {answered} з {total}",
   "progress_question_answered": "Питання {number}, є відповідь",
