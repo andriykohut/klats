@@ -64,9 +64,11 @@ test("a reload gains no time", async ({ klats }) => {
   });
   const student = await klats.computer();
   await joinAs(student, klats, code, CLASS[0]);
-  await student.waitForTimeout(3000);
+  // The timer is redrawn every half second, so it may be behind the clock.
+  await expect
+    .poll(() => secondsLeft(student), { timeout: 10_000 })
+    .toBeLessThanOrEqual(117);
   const before = await secondsLeft(student);
-  expect(before).toBeLessThanOrEqual(117);
 
   await student.reload();
   await expect(
