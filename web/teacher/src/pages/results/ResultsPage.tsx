@@ -243,7 +243,8 @@ export function ResultsPage() {
  * for the teacher is a "pending" cell that is a button, which calls `review`
  * with the question's id. A question the student did not get is "absent".
  * In a drawn test the cells follow the student's own order, numbered as on
- * their sheet, each with a tooltip naming its question in the test.
+ * their sheet, each with a tooltip naming its question in the test. A right
+ * answer counts as full points in the row's bar, whatever its hint cost.
  */
 function cellsOf(
   res: AssignmentResults,
@@ -275,6 +276,7 @@ function cellsOf(
       text: answered ? pts(got) : "",
       overridden,
       late: r.late.includes(q.id),
+      counts: r.correctIds.includes(q.id) ? "full" : undefined,
     };
   };
   if (!res.drawn) return res.questions.map((_, i) => cell(i, i));

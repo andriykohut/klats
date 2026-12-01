@@ -13,6 +13,7 @@ import { BoardView } from "./BoardView";
 import { EventsPanel } from "./EventsPanel";
 import {
   type CellState,
+  type JournalCell,
   type JournalColumn,
   type JournalRow,
   JournalTable,
@@ -78,20 +79,30 @@ export function LivePage() {
   return <Live snap={live.data} />;
 }
 
-const LIVE_LEGEND = () =>
-  [
-    { swatch: { state: "correct" }, label: m.live_legend_correct() },
-    { swatch: { state: "wrong" }, label: m.live_legend_wrong() },
-    { swatch: { state: "pending" }, label: m.legend_pending() },
-    { swatch: { state: "current" }, label: m.live_legend_current() },
-  ] as const;
+const STATE_NAMES: Partial<Record<CellState, () => string>> = {
+  correct: m.live_legend_correct,
+  wrong: m.live_legend_wrong,
+  answered: m.live_legend_answered,
+  pending: m.legend_pending,
+  current: m.live_legend_current,
+};
 
-const HIDDEN_LEGEND = () =>
-  [
-    { swatch: { state: "answered" }, label: m.live_legend_answered() },
-    { swatch: { state: "pending" }, label: m.legend_pending() },
-    { swatch: { state: "current" }, label: m.live_legend_current() },
-  ] as const;
+/** The states the legend explains, and, when the test has hints, their mark. */
+function legendOf(hidden: boolean, hints: boolean) {
+  const states: CellState[] = hidden
+    ? ["answered", "pending", "current"]
+    : ["correct", "wrong", "pending", "current"];
+  const legend: { swatch: JournalCell; label: string }[] = states.map(
+    (state) => ({ swatch: { state }, label: STATE_NAMES[state]?.() ?? "" }),
+  );
+  if (hints) {
+    legend.push({
+      swatch: { state: "empty", hint: true },
+      label: m.live_legend_hint(),
+    });
+  }
+  return legend;
+}
 
 /**
  * A live cell as the journal draws it: correct and wrong become "answered"
@@ -105,6 +116,15 @@ function liveCell(state: string, hidden: boolean): CellState {
   }
   if (state === "pending") return state;
   return state === "current" ? "current" : "empty";
+}
+
+/** The cell at `i` of row `r` as the journal draws it. */
+function cellAt(r: LiveRow, i: number, hidden: boolean): JournalCell {
+  const state = liveCell(r.cells[i], hidden);
+  if (!r.hints.includes(i)) return { state };
+  const name = STATE_NAMES[state]?.();
+  const label = [name, m.live_legend_hint()].filter(Boolean).join(", ");
+  return { state, hint: true, label };
 }
 
 function Live({ snap }: { snap: LiveSnapshot }) {
@@ -151,7 +171,7 @@ function Live({ snap }: { snap: LiveSnapshot }) {
       cells: snap.drawn
         ? padCells(
             (r.order ?? []).map((at, i) => ({
-              state: liveCell(r.cells[i], hidden),
+              ...cellAt(r, i, hidden),
               title: m.journal_cell_question({
                 number: at + 1,
                 text: texts[at],
@@ -159,7 +179,7 @@ function Live({ snap }: { snap: LiveSnapshot }) {
             })),
             questions,
           )
-        : r.cells.map((state) => ({ state: liveCell(state, hidden) })),
+        : r.cells.map((_, i) => cellAt(r, i, hidden)),
       before: [
         <td key="pc" className="j-device" title={r.deviceLabel}>
           {r.deviceLabel}
@@ -227,7 +247,7 @@ function Live({ snap }: { snap: LiveSnapshot }) {
               ? m.live_bar_hidden({ answered: t.answered, left: t.left })
               : m.live_bar({ correct: t.good, wrong: t.bad, left: t.left })
           }
-          legend={hidden ? HIDDEN_LEGEND() : LIVE_LEGEND()}
+          legend={legendOf(hidden, snap.hasHints)}
           tools={
             <SwitchField
               className="j-switch"

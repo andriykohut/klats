@@ -1,9 +1,12 @@
+import { BULB_PATH } from "@klats/shared/student-ui/bulb.ts";
+
 /*
  * Line icons on a 24-unit grid, drawn with the current text colour. They are
  * decorative: the control around each one carries the label.
  */
 
 const PATHS = {
+  bulb: BULB_PATH,
   check: "M5 12.5l4.5 4.5L19 7.5",
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M18 6L6 18",

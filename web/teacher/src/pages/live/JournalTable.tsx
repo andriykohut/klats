@@ -1,6 +1,7 @@
 import { m } from "@klats/shared/paraglide/messages.js";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "react-aria-components";
+import { Icon } from "../../ui/icons";
 import { COMPACT_AFTER, tally } from "./journal";
 import "./journal.css";
 
@@ -32,15 +33,18 @@ export type CellState =
 
 /**
  * One question cell: `state` picks its colour and `text` is drawn inside. An
- * override puts a dot on its corner and a late answer outlines it. A cell
- * with `onPress` is a button named `label`, above the row's own button.
- * `title` is the tooltip of its table cell.
+ * override puts a dot on its corner, a late answer outlines it, and an opened
+ * hint draws a bulb in it. `label` is the cell's accessible name. A cell with
+ * `onPress` is a button, above the row's own button. `title` is the tooltip of
+ * its table cell. `counts` is what the compact bar counts in place of `state`.
  */
 export interface JournalCell {
   state: CellState;
   text?: string;
   overridden?: boolean;
   late?: boolean;
+  hint?: boolean;
+  counts?: CellState;
   onPress?: () => void;
   label?: string;
   title?: string;
@@ -58,15 +62,22 @@ export interface JournalRow {
 
 const NUMBER_WIDTH = 34;
 const NAME_WIDTH = 220;
+const NARROW_NAME_WIDTH = 200;
 
 /** Compact bars draw no current cell and no marks, so their legend leaves them out. */
 const shown = (compact: boolean) => (l: { swatch: JournalCell }) =>
   !compact ||
-  (l.swatch.state !== "current" && !l.swatch.overridden && !l.swatch.late);
+  (l.swatch.state !== "current" &&
+    !l.swatch.overridden &&
+    !l.swatch.late &&
+    !l.swatch.hint);
 
 const low = (p: number | null) => (p !== null && p < 60) || undefined;
 
-/** Above this many questions the head numbers only every fifth question. */
+/**
+ * Above this many questions the head numbers only every fifth question, and
+ * the name column gives width to the cells.
+ */
 const NUMBERED_EVERY = 20;
 /** Up to this many questions the footer shows each percent as text. */
 const PCT_AS_TEXT = 16;
@@ -98,9 +109,11 @@ export function JournalTable(props: {
 }) {
   const n = props.questions;
   const compact = n > COMPACT_AFTER;
+  const nameWidth =
+    !compact && n > NUMBERED_EVERY ? NARROW_NAME_WIDTH : NAME_WIDTH;
   const sides = [...props.before, ...props.after];
   const fixed =
-    NUMBER_WIDTH + NAME_WIDTH + sides.reduce((s, c) => s + c.width, 0);
+    NUMBER_WIDTH + nameWidth + sides.reduce((s, c) => s + c.width, 0);
   const qWidth = compact
     ? `calc(100cqw - ${fixed}px)`
     : `min(34px, max(${MIN_CELL}px, calc((100cqw - ${fixed}px) / ${n})))`;
@@ -131,7 +144,7 @@ export function JournalTable(props: {
         >
           <colgroup>
             <col style={{ width: NUMBER_WIDTH }} />
-            <col style={{ width: NAME_WIDTH }} />
+            <col style={{ width: nameWidth }} />
             {props.before.map(sideCol)}
             {compact ? (
               <col style={{ width: qWidth }} />
@@ -156,8 +169,12 @@ export function JournalTable(props: {
                 <th className="j-q">{m.col_questions({ count: n })}</th>
               ) : (
                 Array.from({ length: n }, (_, i) => (
-                  <th key={i} className="j-q">
-                    {numbered(i) ? i + 1 : ""}
+                  <th
+                    key={i}
+                    className="j-q"
+                    data-numbered={numbered(i) || undefined}
+                  >
+                    {numbered(i) && <span className="j-num">{i + 1}</span>}
                   </th>
                 ))
               )}
@@ -249,6 +266,7 @@ function Cell({ cell }: { cell: JournalCell }) {
     "data-state": cell.state,
     "data-overridden": cell.overridden || undefined,
     "data-late": cell.late || undefined,
+    "data-hint": cell.hint || undefined,
   };
   if (cell.state === "absent") {
     const label = m.legend_absent();
@@ -258,12 +276,18 @@ function Cell({ cell }: { cell: JournalCell }) {
       </span>
     );
   }
-  return cell.onPress ? (
-    <Button {...props} aria-label={cell.label} onPress={cell.onPress}>
-      {cell.text}
-    </Button>
-  ) : (
-    <span {...props}>{cell.text}</span>
+  if (cell.onPress) {
+    return (
+      <Button {...props} aria-label={cell.label} onPress={cell.onPress}>
+        {cell.text}
+      </Button>
+    );
+  }
+  const named = cell.label ? { role: "img", "aria-label": cell.label } : {};
+  return (
+    <span {...props} {...named}>
+      {cell.hint ? <Icon name="bulb" /> : cell.text}
+    </span>
   );
 }
 
@@ -285,7 +309,7 @@ function Bar(props: {
   cells: JournalCell[];
   label: (t: ReturnType<typeof tally>) => string;
 }) {
-  const t = tally(props.cells.map((c) => c.state));
+  const t = tally(props.cells.map((c) => c.counts ?? c.state));
   const label = props.label(t);
   return (
     <span className="j-bar" role="img" aria-label={label} title={label}>

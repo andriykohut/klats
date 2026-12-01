@@ -28,19 +28,20 @@ type labels struct {
 	no, student, class, points, grade, timeCol string
 	date, question, correct                    string
 	pass, fail                                 string
-	tags, wholeClass                           string
+	tags, wholeClass, hints                    string
 }
 
 var (
-	uk = labels{"Результати", "Питання", "№", "Учень", "Клас", "Бали", "Оцінка", "Час", "Дата", "Питання", "Правильно", "зараховано", "не зараховано", "Теги", "Увесь клас"}
-	en = labels{"Results", "Questions", "No.", "Student", "Class", "Points", "Grade", "Time", "Date", "Question", "Correct", "pass", "fail", "Tags", "Whole class"}
+	uk = labels{"Результати", "Питання", "№", "Учень", "Клас", "Бали", "Оцінка", "Час", "Дата", "Питання", "Правильно", "зараховано", "не зараховано", "Теги", "Увесь клас", "Підказки"}
+	en = labels{"Results", "Questions", "No.", "Student", "Class", "Points", "Grade", "Time", "Date", "Question", "Correct", "pass", "fail", "Tags", "Whole class", "Hints"}
 )
 
 // Export writes the workbook for r to w. lang "en" gives English sheet and
 // column names; any other value gives Ukrainian. Question columns on the
 // results sheet are headed by question number, and the questions sheet maps
 // the numbers to text cut at 200 characters. The grade column holds the grade
-// as a number, or on the pass/fail scale the word for it. A row with a written
+// as a number, or on the pass/fail scale the word for it. When r has hints, a
+// column after it has how many each student opened. A row with a written
 // answer waiting for the teacher has an empty grade cell, and that answer an
 // empty points cell; a question the student did not get also has an empty
 // points cell. On the questions sheet the percent is blank for a question with
@@ -89,7 +90,13 @@ func Export(w io.Writer, r wire.AssignmentResults, lang string) error {
 	for i := range qn {
 		header = append(header, fmt.Sprint(i+1))
 	}
-	header = append(header, l.points, l.grade, l.timeCol, l.date)
+	header = append(header, l.points, l.grade)
+	timeCol := 6 + qn
+	if r.HasHints {
+		header = append(header, l.hints)
+		timeCol++
+	}
+	header = append(header, l.timeCol, l.date)
 	res := &sheet{f: f, name: l.results}
 	res.header(header, bold)
 	for i, row := range r.Rows {
@@ -114,21 +121,28 @@ func Export(w io.Writer, r wire.AssignmentResults, lang string) error {
 				res.put(5+qn, n, l.fail, 0)
 			}
 		}
+		if r.HasHints {
+			res.put(6+qn, n, len(row.Hints), 0)
+		}
 		if row.DurationSec > 0 {
-			res.put(6+qn, n, fmt.Sprintf("%02d:%02d", row.DurationSec/60, row.DurationSec%60), 0)
+			res.put(timeCol, n, fmt.Sprintf("%02d:%02d", row.DurationSec/60, row.DurationSec%60), 0)
 		}
 		// The workbook stores no time zone, so the local calendar day is
 		// written as the same day in UTC.
 		d := time.UnixMilli(row.SittingDate).In(time.Local)
-		res.put(7+qn, n, time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC), date)
+		res.put(timeCol+1, n, time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC), date)
 	}
 	res.width(1, 1, 6)
 	res.width(2, 2, 32)
 	res.width(3, 3, 12)
 	res.width(4, 3+qn, 6)
-	res.width(4+qn, 6+qn, 8)
+	res.width(4+qn, 5+qn, 8)
+	if r.HasHints {
+		res.width(6+qn, 6+qn, 10)
+	}
+	res.width(timeCol, timeCol, 8)
 	// Wide enough for dd.mm.yyyy; a narrower date column shows hashes in Excel.
-	res.width(7+qn, 7+qn, 12)
+	res.width(timeCol+1, timeCol+1, 12)
 	if res.err != nil {
 		return res.err
 	}

@@ -10,7 +10,9 @@ import {
   pick,
   png,
   question,
+  questionOf,
   settledBox,
+  TEST,
   type TestQuestion,
   test,
   until,
@@ -263,4 +265,142 @@ test("a long answer chip and a hint keep clear of the timer", async ({
   const hint = await settledBox(pill(page));
   const timer = await settledBox(page.getByRole("timer"));
   expect(hint.x + hint.width).toBeLessThan(timer.x);
+});
+
+test("the live view marks the questions whose hint was opened", async ({
+  klats,
+}) => {
+  const qs = ["q1", "q2", "q3", "q4"].map((id) =>
+    hinted(question(id, `Питання ${id}`, ["*так", "ні"]), 0),
+  );
+  const { code } = await klats.start(qs);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+  for (const label of ["так", "ні", "", ""]) {
+    await pill(page).click();
+    await expect(pill(page)).toBeHidden();
+    const i = ["так", "ні"].indexOf(label);
+    if (label) await pick(page, qs[i], label);
+    const next = label ? m.test_next() : m.test_skip();
+    await page.getByRole("button", { name: next }).click();
+  }
+  await until(klats, (live) => live.rows[0].hints.length === 4);
+
+  const teacher = await klats.teacher();
+  const marked = (state?: string) =>
+    teacher.locator("tbody").getByRole("img", {
+      name: [state, m.live_legend_hint()].filter(Boolean).join(", "),
+      exact: true,
+    });
+  const states = [
+    m.live_legend_correct(),
+    m.live_legend_wrong(),
+    m.live_legend_current(),
+    undefined,
+  ];
+  for (const state of states) {
+    await expect(marked(state)).toHaveCount(1);
+    await expect(marked(state).locator("svg")).toBeVisible();
+  }
+  const legend = teacher.locator(".j-legend");
+  await expect(legend).toContainText(m.live_legend_hint());
+
+  await teacher.getByText(m.live_hide_names(), { exact: true }).click();
+  await expect(marked(m.live_legend_answered())).toHaveCount(2);
+  await expect(legend).toContainText(m.live_legend_hint());
+});
+
+test("a test without hints has no mark for them", async ({ klats }) => {
+  await klats.start(TEST);
+  const teacher = await klats.teacher();
+  const legend = teacher.locator(".j-legend");
+  await expect(legend).toContainText(m.live_legend_correct());
+  await expect(legend).not.toContainText(m.live_legend_hint());
+});
+
+test("a right answer whose hint cost everything counts as right", async ({
+  klats,
+}) => {
+  const rest = Array.from({ length: 40 }, (_, i) =>
+    question(`n${i}`, `Питання ${i}`, ["*так", "ні"]),
+  );
+  const { code, assignmentId } = await klats.start([hinted(BITS, 1), ...rest]);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+  await pill(page).click();
+  await confirm(page);
+  await pick(page, BITS, "8");
+  await until(klats, (live) => live.rows[0].cells[0] === "correct");
+  expect((await row(klats, assignmentId))?.earned).toBe(0);
+
+  const results = await klats.teacher(`/assignments/${assignmentId}`);
+  await expect(
+    results.getByRole("img", {
+      name: m.live_bar({ correct: 1, wrong: 0, left: 40 }),
+    }),
+  ).toBeVisible();
+});
+
+test("a hint's cost comes off the teacher's points for a written answer", async ({
+  klats,
+}) => {
+  const open = hinted(questionOf("open", "q1", "Опишіть погоду"), 0.5);
+  const { code, assignmentId } = await klats.start([open, BROWSER]);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+  await pill(page).click();
+  await confirm(page);
+  await expect(pill(page)).toBeHidden();
+  await page.getByRole("textbox", { name: open.title }).fill("Дощ");
+  await page.getByRole("button", { name: m.test_next() }).click();
+  await pick(page, BROWSER, "Firefox");
+  await page.getByRole("button", { name: m.test_finish() }).click();
+  await page.getByRole("button", { name: m.review_finish() }).click();
+  await until(klats, (live) => live.rows[0].status === "finished");
+
+  const results = await klats.teacher(`/assignments/${assignmentId}`);
+  await results
+    .getByRole("button", { name: m.results_review({ count: 1 }) })
+    .click();
+  const answer = results.getByRole("dialog").getByRole("listitem").first();
+  await expect(answer).toContainText(m.detail_hint());
+  await expect(answer).toContainText(m.detail_hint_cost({ cost: "0,5" }));
+  const points = answer.getByLabel(m.col_points());
+  await points.fill("1");
+  await points.press("Enter");
+  await expect(answer).not.toContainText(m.status_pending());
+  await expect(points).toHaveValue("1");
+  await results.keyboard.press("Escape");
+  const cells = results.locator("tbody .j-cell");
+  await expect(cells.nth(0)).toHaveText("0,5");
+
+  await results.reload();
+  await results.getByRole("button", { name: NAME }).click();
+  await expect(points).toHaveValue("1");
+  await expect(answer).toContainText(m.detail_hint_cost({ cost: "0,5" }));
+});
+
+test("the results say what an opened hint cost", async ({ klats }) => {
+  const { code, assignmentId } = await klats.start([hinted(BITS, 0.5)]);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+  await pill(page).click();
+  await confirm(page);
+  await pick(page, BITS, "8");
+  await until(klats, (live) => live.rows[0].cells[0] === "correct");
+
+  const results = await klats.teacher(`/assignments/${assignmentId}`);
+  await results.getByRole("button", { name: NAME }).click();
+  const detail = results.getByRole("dialog");
+  await expect(detail).toContainText(m.detail_hint_paid({ cost: "0,5" }));
+  const points = detail.getByLabel(m.col_points());
+  await expect(points).toHaveValue("0,5");
+
+  // Points set by hand stand.
+  await points.fill("1");
+  await points.press("Enter");
+  await expect(detail).toContainText(m.legend_overridden());
+  await expect(points).toHaveValue("1");
+  await expect(detail).toContainText(m.detail_hint());
+  await expect(detail).not.toContainText(m.detail_hint_paid({ cost: "0,5" }));
 });

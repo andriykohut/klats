@@ -122,6 +122,20 @@ func TestExportCells(t *testing.T) {
 	}
 }
 
+func TestExportHints(t *testing.T) {
+	r := sample()
+	r.HasHints = true
+	r.Rows[0].Hints = []string{"q2"}
+	f := open(t, r, "uk")
+	eq(t, "header", row(t, f, "Результати", 1, false), []string{"№", "Учень", "Клас", "1", "2", "3", "Бали", "Оцінка", "Підказки", "Час", "Дата"})
+	eq(t, "row 2", row(t, f, "Результати", 2, false), []string{"1", "=1+1", "7-А", "2.0", "1.5", "0.0", "3.5", "8", "1", "75:03", "21.10.2026"})
+	eq(t, "row 3", row(t, f, "Результати", 3, false), []string{"2", "Шевченко Тарас", "7-Б", "0.0", "3.0", "0.0", "3.0", "7", "0", "", "21.10.2026"})
+	if got, _ := f.GetCellType("Результати", "I2"); got != excelize.CellTypeUnset {
+		t.Errorf("type of I2 = %v", got)
+	}
+	eq(t, "English header", row(t, open(t, r, "en"), "Results", 1, false), []string{"No.", "Student", "Class", "1", "2", "3", "Points", "Grade", "Hints", "Time", "Date"})
+}
+
 func TestExportPendingGrade(t *testing.T) {
 	r := sample()
 	r.Questions[0].Question.Type, r.Questions[1].Question.Type = "open", "open"
