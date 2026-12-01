@@ -219,6 +219,36 @@ test("keys stay behind the dialog", async ({ klats }) => {
   ).toBeChecked();
 });
 
+test("a double-click opens the question about a hint and changes no answer", async ({
+  klats,
+}) => {
+  const many = hinted(
+    question("q1", "Скільки біт в одному байті?", [
+      ...["1", "2", "3", "4", "5", "6", "7", "*8", "9", "10"],
+    ]),
+    0.5,
+  );
+  const { code } = await klats.start([many]);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+  await pill(page).dblclick();
+  await settledBox(ask(page));
+  await expect(ask(page)).toBeVisible();
+
+  const open = ask(page).getByRole("button", {
+    name: m.hint_ask_confirm(),
+    exact: true,
+  });
+  const box = await settledBox(open);
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.click(x, y);
+  // Slower than the dialog fades, as a second click often is.
+  await page.waitForTimeout(250);
+  await page.mouse.click(x, y);
+  await expect(page.getByText(HINT, { exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+});
+
 test("a hint on a phone", async ({ klats }) => {
   const { code } = await klats.start([hinted(BITS, 0.5)], {
     settings: { timeLimit: { mode: "student", minutes: 90 } },

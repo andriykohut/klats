@@ -6,8 +6,9 @@ import { Modal, ModalOverlay } from "react-aria-components/Modal";
 
 /**
  * Asks whether to open a hint that costs points, without naming how many.
- * `onAnswer` gets whether the student wants it: «Скасувати», Escape and a
- * press outside mean no.
+ * `onAnswer` gets whether the student wants it: «Скасувати» and Escape mean no.
+ * A press outside does nothing, since it may be the second click of a
+ * double-click on the pill.
  */
 export function AskHint({
   isOpen,
@@ -22,7 +23,6 @@ export function AskHint({
       className="s-ask"
       isOpen={isOpen}
       onOpenChange={(open) => !open && onAnswer(false)}
-      isDismissable
       data-keys-off
     >
       <Modal className="s-ask-box">

@@ -197,8 +197,19 @@ input {
   animation: s-ask-in var(--k-dur-pop-in) var(--k-ease-out);
 }
 
+/*
+ * Fades, then stays over the sheet unseen: the second click of a double-click
+ * on a button must not land on the answer under it.
+ */
 .s-ask[data-exiting] {
-  animation: s-ask-in var(--k-dur-pop-out) ease-in reverse;
+  animation: s-ask-out 0.45s ease-in forwards;
+}
+
+@keyframes s-ask-out {
+  35%,
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes s-ask-in {
@@ -691,8 +702,12 @@ input {
     animation: none !important;
   }
 
-  .s-ask {
+  .s-ask[data-entering] {
     animation: none !important;
+  }
+
+  .s-ask[data-exiting] {
+    animation-timing-function: step-start !important;
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: see above */
