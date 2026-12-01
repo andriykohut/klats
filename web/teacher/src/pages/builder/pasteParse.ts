@@ -6,7 +6,14 @@ import type {
   Target,
 } from "@klats/shared/generated/testfmt.ts";
 import { locales } from "@klats/shared/paraglide/runtime.js";
-import { addTag, MAX_POINTS, MIN_POINTS, newId, newQuestion } from "./model";
+import {
+  addTag,
+  HINT_STEP,
+  MAX_POINTS,
+  MIN_POINTS,
+  newId,
+  newQuestion,
+} from "./model";
 import { correctMark, type Fence, paragraphs, questionText } from "./pasteRich";
 import { HAS_BODY, HAS_IMAGE, TYPE_INFO } from "./types";
 
@@ -28,6 +35,10 @@ import { HAS_BODY, HAS_IMAGE, TYPE_INFO } from "./types";
  *                          word, group or column
  *   Бали: 2 / Points: 2    the question's points
  *   Теги: a, b / Tags: …   its tags
+ *   Підказка: / Hint:      its hint, for half a point, or for the points in
+ *                          brackets: «Підказка (1): …», at most the question's
+ *   Пояснення: /           its explanation; both run on until the next line
+ *   Explanation:           the question reads
  *
  * In gaps, word bank and highlight questions the question line is the task
  * and the lines after it are the text, each a paragraph, lettered and dashed
@@ -37,8 +48,8 @@ import { HAS_BODY, HAS_IMAGE, TYPE_INFO } from "./types";
  * highlighted word.
  *
  * Questions, answers and text carry the formatting pasteRich reads; a
- * question's text may also hold tables and code blocks. Accepted answers,
- * number keys, notes and tags are plain text.
+ * question's text, hint and explanation may also hold tables and code blocks.
+ * Accepted answers, number keys, notes and tags are plain text.
  */
 
 /** A question read from pasted text, with what the paste box shows of it. */
@@ -48,13 +59,17 @@ export interface PastedQuestion {
   title: string;
   /** Its answers, items or text as typed, the right answers marked. */
   rows: { text: string; correct: boolean }[];
+  /** Its hint and its explanation as typed, on one line each. */
+  hint?: string;
+  explanation?: string;
 }
 
 /**
  * Why a line was left out: not a line the question's type reads (`line`), an
  * unknown type name (`type`), a type that needs a picture (`picture`), a
  * question with nothing to answer (`empty`), a number key that is not a
- * number (`number`), or points outside 1-12 (`points`).
+ * number (`number`), points outside 1-12 (`points`), or a hint's cost that is
+ * not 0-12 in half points (`cost`).
  */
 export type SkipReason =
   | "line"
@@ -62,7 +77,8 @@ export type SkipReason =
   | "picture"
   | "empty"
   | "number"
-  | "points";
+  | "points"
+  | "cost";
 
 /** The questions read from pasted text, and the lines left out. */
 export interface Pasted {
@@ -78,6 +94,10 @@ const KEY = /^=\s*(.*)$/;
 const EXTRA = /^~\s*(.+)$/;
 const POINTS = /^(?:бали|points)\s*:\s*(.*)$/i;
 const TAGS = /^(?:теги|tags)\s*:\s*(.*)$/i;
+const HINT = /^(?:підказка|hint)\s*(?:\(([^)]*)\)\s*)?:\s*(.*)$/i;
+const EXPLANATION = /^(?:пояснення|explanation)\s*:\s*(.*)$/i;
+/** A hint's cost, with or without a word for points after it. */
+const COST = /^(\d+(?:[.,]\d+)?)(?:\s*\p{L}+)?$/u;
 const ARROW = /\s*(?:->|→)\s*/;
 const FENCE = /^~~~\s*([^\s~]*)\s*$/;
 const BACKTICKS = /^```/;
@@ -181,12 +201,21 @@ function read(
   const items: Line[] = [];
   const keys: Line[] = [];
   const extras: Line[] = [];
+  const hint: (string | Fence)[] = [];
+  const explanation: (string | Fence)[] = [];
+  // The hint or the explanation a line that is nothing else belongs to.
+  let into: (string | Fence)[] | null = null;
+  let cost = HINT_STEP;
   let points = MIN_POINTS;
   let tags: string[] = [];
   // Text questions have no answer lines, so a dialogue or a list in the text
   // stays text.
   const prose = type !== undefined && HAS_BODY.has(type);
   for (const line of lines) {
+    if (into && (typeof line !== "string" || !line)) {
+      into.push(line);
+      continue;
+    }
     if (typeof line !== "string") {
       if (items.length || keys.length || extras.length) skip(line.raw, "line");
       else text.push(line);
@@ -202,7 +231,23 @@ function read(
     const extra = EXTRA.exec(line);
     const lettered = prose ? null : LETTERED.exec(line);
     const dashed = prose ? null : DASHED.exec(line);
-    if (pts) {
+    const hinted = HINT.exec(line);
+    const explained = EXPLANATION.exec(line);
+    const last: (string | Fence)[] | null = into;
+    into = null;
+    if (hinted) {
+      const given = hinted[1] === undefined ? HINT_STEP : costOf(hinted[1]);
+      if (given === null) {
+        skip(line, "cost");
+        continue;
+      }
+      cost = given;
+      into = hint;
+      into.push("", hinted[2]);
+    } else if (explained) {
+      into = explanation;
+      into.push("", explained[1]);
+    } else if (pts) {
       const n = Number(pts[1]);
       if (Number.isInteger(n) && n >= MIN_POINTS && n <= MAX_POINTS) points = n;
       else skip(line, "points");
@@ -216,6 +261,9 @@ function read(
       items.push(item(line, lettered[2], lettered[1] === "*"));
     } else if (dashed) {
       items.push(item(line, dashed[1], false));
+    } else if (last) {
+      into = last;
+      into.push(line);
     } else if (items.length || keys.length || extras.length) {
       skip(line, "line");
     } else {
@@ -248,12 +296,33 @@ function read(
 
   const base: Question = { ...newQuestion(t), text: content, points };
   if (tags.length) base.tags = tags;
+  if (hint.some(Boolean)) {
+    base.hint = { content: questionText(hint), cost: Math.min(cost, points) };
+  }
+  if (explanation.some(Boolean)) base.explanation = questionText(explanation);
   const built = build(t, base, { items, keys, extras, body }, skip);
   if (!built) {
     skip(raw, "empty");
     return null;
   }
-  return { question: built.question, title, rows: built.rows };
+  return {
+    question: built.question,
+    title,
+    rows: built.rows,
+    hint: base.hint && oneLine(hint),
+    explanation: base.explanation && oneLine(explanation),
+  };
+}
+
+/** Returns the lines of `parts` on one line, without code blocks. */
+function oneLine(parts: (string | Fence)[]): string {
+  return parts.filter((p) => typeof p === "string" && p).join(" ");
+}
+
+/** Returns a hint's cost as typed, or null when it is not 0-12 in half points. */
+function costOf(text: string): number | null {
+  const n = Number(COST.exec(text.trim())?.[1].replace(",", "."));
+  return n <= MAX_POINTS && Number.isInteger(n / HINT_STEP) ? n : null;
 }
 
 /** Returns an answer line without the star that marks it correct, and whether it had one. */

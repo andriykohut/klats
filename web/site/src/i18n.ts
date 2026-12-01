@@ -432,7 +432,7 @@ const uk = {
       h: "Чи може тест скласти штучний інтелект?",
       p: "Так. Будь-який чат-бот зі штучним інтелектом, навіть безплатний, може написати питання так, щоб Клац їх прочитав.",
       steps: [
-        "У тесті натисніть «Скласти з ШІ», опишіть, який тест потрібен (тему, клас, кількість питань), і натисніть «Копіювати запит».",
+        "У тесті натисніть «Скласти з ШІ», опишіть, який тест потрібен (тему, клас, кількість питань, чи додати підказки й пояснення), і натисніть «Копіювати запит».",
         "Вставте запит у чат-бот і надішліть.",
         "Скопіюйте відповідь чат-бота кнопкою копіювання на блоці коду й вставте її в поле нижче.",
         "Праворуч одразу видно, які питання розпізнано, а які рядки пропущено й чому. Натисніть «Додати».",
@@ -832,7 +832,7 @@ const en: typeof uk = {
       h: "Can AI write a test?",
       p: "Yes. Any AI chatbot, free ones included, can write questions in a form Klats reads.",
       steps: [
-        "In a test, click “Write with AI”, describe the test you need (the topic, the class, how many questions), and click “Copy the prompt”.",
+        "In a test, click “Write with AI”, describe the test you need (the topic, the class, how many questions, whether to add hints and explanations), and click “Copy the prompt”.",
         "Paste the prompt into the chatbot and send it.",
         "Copy the chatbot’s reply with the copy button on its code block, and paste it into the box below.",
         "The right side shows at once which questions were recognised, and which lines were left out and why. Click “Add”.",

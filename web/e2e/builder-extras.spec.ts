@@ -157,3 +157,58 @@ test("the explanation's caption and the settings say when students see it", asyn
     .poll(async () => (await saved(page)).settings)
     .toMatchObject({ reveal: "explanations", explain: "finish" });
 });
+
+test("a chatbot's hints and explanations join their questions", async ({
+  klats,
+}) => {
+  const id = await klats.create([BITS]);
+  const page = await klats.teacher(`/tests/${id}`);
+  await page.getByRole("button", { name: m.builder_ai() }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: m.ai_reply_label() })
+    .fill(
+      `1. Скільки байтів у кілобайті?\n*а) 1024\nб) 8\nПідказка: ${HINT}\nПояснення: ${WHY}\n2. Без підказки?\n*а) так`,
+    );
+  const [first, second] = [
+    dialog.getByRole("listitem").filter({ hasText: "кілобайті" }).first(),
+    dialog.getByRole("listitem").filter({ hasText: "Без підказки" }).first(),
+  ];
+  await expect(first).toContainText(`${m.builder_add_hint()} (0,5): ${HINT}`);
+  await expect(first).toContainText(`${m.builder_add_explanation()}: ${WHY}`);
+  await expect(second).not.toContainText(m.builder_add_hint());
+  await dialog.getByRole("button", { name: m.paste_add({ count: 2 }) }).click();
+
+  await expect(field(page, m.builder_add_hint())).toHaveText(HINT);
+  await expect(field(page, m.builder_add_explanation())).toHaveText(WHY);
+  await expect(cost(page)).toHaveText("0,5");
+  await expect
+    .poll(async () => (await saved(page)).questions[1])
+    .toMatchObject({
+      hint: { content: doc(HINT), cost: 0.5 },
+      explanation: doc(WHY),
+    });
+  // The test had a question, so its settings are the teacher's.
+  expect((await saved(page)).settings.reveal).toBe("grade");
+});
+
+test("a new test made of explained questions shows students the explanations", async ({
+  klats,
+}) => {
+  for (const [line, reveal] of [
+    [`Пояснення: ${WHY}`, "explanations"],
+    [`Підказка: ${HINT}`, "grade"],
+  ]) {
+    const page = await klats.teacher(`/tests/${await klats.create([])}`);
+    await page.getByRole("button", { name: m.builder_ai() }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByRole("textbox", { name: m.ai_reply_label() })
+      .fill(`1. Скільки байтів у кілобайті?\n*а) 1024\nб) 8\n${line}`);
+    await dialog
+      .getByRole("button", { name: m.paste_add({ count: 1 }) })
+      .click();
+    await expect.poll(async () => (await saved(page)).questions.length).toBe(1);
+    expect((await saved(page)).settings.reveal).toBe(reveal);
+  }
+});

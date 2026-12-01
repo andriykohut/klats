@@ -133,8 +133,10 @@ function BackLink() {
  * them, until the test is opened again. Deleting a question or an
  * item of one takes effect at once, with a «Скасувати» toast for {@link UNDO_MS}
  * that puts it back where it was. While the list shows the questions of one
- * tag, every question added or pasted gets that tag. The question `first` is
- * selected at the start when the test has it.
+ * tag, every question added or pasted gets that tag. Pasting explanations into
+ * a test without questions sets it to show them, unless what students see at
+ * the end was already changed. The question `first` is selected at the start
+ * when the test has it.
  */
 function Builder({ doc, first }: { doc: TestDoc; first?: string }) {
   const save = useSaveTest(doc.id);
@@ -242,7 +244,16 @@ function Builder({ doc, first }: { doc: TestDoc; first?: string }) {
   };
 
   const addPasted = (found: PastedQuestion[]) => {
+    const empty = latest.current.questions.length === 0;
     insert(found.map((p) => p.question));
+    // By default students see only their grade.
+    if (empty && found.some((p) => p.question.explanation)) {
+      update((t) =>
+        t.settings.reveal === "grade"
+          ? { ...t, settings: { ...t.settings, reveal: "explanations" } }
+          : t,
+      );
+    }
     notify(m.paste_added({ count: found.length }));
   };
 

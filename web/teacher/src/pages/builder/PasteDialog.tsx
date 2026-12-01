@@ -14,6 +14,7 @@ import {
 import { Icon } from "../../ui/icons";
 import { notify } from "../../ui/Toasts";
 import { withBold } from "../../ui/withBold";
+import { formatPoints } from "../live/journal";
 import promptEn from "./paste-prompt.en.txt?raw";
 import promptUk from "./paste-prompt.uk.txt?raw";
 import {
@@ -33,12 +34,14 @@ const REASONS: Record<SkipReason, () => string> = {
   empty: m.paste_skip_empty,
   number: m.paste_skip_number,
   points: m.paste_skip_points,
+  cost: m.paste_skip_cost,
 };
 
 /**
  * «Вставити з тексту», or «Скласти з ШІ» when `ai` is set: a paste box that
- * shows, as the teacher types, the questions it reads, with their types and
- * answers, and the lines it leaves out and why; «Додати» hands the questions
+ * shows, as the teacher types, the questions it reads, with their types,
+ * answers, hints and explanations, and the lines it leaves out and why;
+ * «Додати» hands the questions
  * to `onAdd`. With `ai`, a request field and a button above it copy the
  * chatbot prompt in the UI language, with the request at its end.
  */
@@ -154,6 +157,16 @@ function PasteForm({
                     </li>
                   ))}
                 </ul>
+                {q.question.hint && (
+                  <p className="b-found-extra">
+                    {`${m.builder_add_hint()} (${formatPoints(q.question.hint.cost, getLocale())}): ${q.hint}`}
+                  </p>
+                )}
+                {q.question.explanation && (
+                  <p className="b-found-extra">
+                    {`${m.builder_add_explanation()}: ${q.explanation}`}
+                  </p>
+                )}
               </li>
             ))}
           </ol>

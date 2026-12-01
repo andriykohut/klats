@@ -264,6 +264,118 @@ test("points and tags lines set a question's points and tags", () => {
   expect(only("1. Q\na) *yes\nPoints: 12\nTags: maths").points).toBe(12);
 });
 
+test("hint and explanation lines go to their question, the hint for half a point unless it says otherwise", () => {
+  const { questions, skipped } = parsePasted(
+    [
+      "1. Скільки біт в одному байті?",
+      "*а) 8",
+      "б) 16",
+      "Підказка: Згадайте **степені** двійки.",
+      "Пояснення: Бо $2^3 = 8$.",
+      "Бали: 2",
+      "2. [Short answer] Capital of Ukraine?",
+      "= Kyiv",
+      "HINT (1.5): It stands on the Dnipro.",
+      "explanation: Kyiv has been the capital since 1934.",
+      "Points: 2",
+      "3. [Правда чи неправда] Що правда?",
+      "*а) Лід легший за воду.",
+      "Підказка (0): Згадайте айсберг.",
+      "4. Без нічого?",
+      "*а) так",
+      "Підказка:",
+      "Пояснення:",
+    ].join("\n"),
+  );
+  expect(skipped).toEqual([]);
+  expect(
+    questions.map(({ question: q, hint, explanation }) => [
+      hint,
+      q.hint?.cost,
+      explanation,
+      q.points,
+    ]),
+  ).toEqual([
+    ["Згадайте **степені** двійки.", 0.5, "Бо $2^3 = 8$.", 2],
+    [
+      "It stands on the Dnipro.",
+      1.5,
+      "Kyiv has been the capital since 1934.",
+      2,
+    ],
+    ["Згадайте айсберг.", 0, undefined, 1],
+    [undefined, undefined, undefined, 1],
+  ]);
+  expect(questions[0].question.hint?.content).toEqual({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Згадайте " },
+          { type: "text", text: "степені", marks: [{ type: "bold" }] },
+          { type: "text", text: " двійки." },
+        ],
+      },
+    ],
+  });
+  expect(JSON.stringify(questions[0].question.explanation)).toContain(
+    '"latex":"2^3 = 8"',
+  );
+  expect(questions[3].question.hint).toBeUndefined();
+  expect(questions[3].question.explanation).toBeUndefined();
+});
+
+test("a hint or an explanation runs on until the next line the question reads", () => {
+  const q = only(
+    [
+      "1. Що виведе програма?",
+      "*а) 8",
+      "б) 6",
+      "Пояснення: Знак ** підносить до степеня.",
+      "Порівняйте:",
+      "~~~python",
+      "print(2 ** 3)",
+      "~~~",
+      "Теги: цикли",
+    ].join("\n"),
+  );
+  expect(q.explanation.content.map((n: { type: string }) => n.type)).toEqual([
+    "paragraph",
+    "codeBlock",
+  ]);
+  expect(plainText(q.explanation)).toContain("Порівняйте:");
+  expect(q.tags).toEqual(["цикли"]);
+  expect(options(q)).toEqual([
+    ["8", true],
+    ["6", false],
+  ]);
+});
+
+test("a hint of a text question stays out of its text", () => {
+  const q = only(
+    "1. [Пропуски в тексті] Заповніть пропуски.\nСтолиця України — [Київ].\nПідказка: Місто на Дніпрі.\nПояснення: Це Київ.",
+  );
+  expect(plainText(q.body)).not.toContain("Підказка");
+  expect(plainText(q.hint?.content)).toBe("Місто на Дніпрі.");
+  expect(plainText(q.explanation)).toBe("Це Київ.");
+});
+
+test("a hint costs at most its question's points, and a cost that is not in half points is listed", () => {
+  expect(only("1. Що?\n*а) так\nПідказка (3): Подумайте.").hint?.cost).toBe(1);
+  expect(
+    only("1. Що?\n*а) так\nПідказка (3): Подумайте.\nБали: 2").hint?.cost,
+  ).toBe(2);
+  const { questions, skipped } = parsePasted(
+    "1. Що?\n*а) так\nПідказка (0,3): Подумайте.\n2. Де?\n*а) тут\nПідказка (легка): Подумайте.",
+  );
+  expect(questions.map((q) => q.question.hint)).toEqual([undefined, undefined]);
+  expect(skipped).toEqual([
+    { line: "Підказка (0,3): Подумайте.", reason: "cost" },
+    { line: "Підказка (легка): Подумайте.", reason: "cost" },
+  ]);
+});
+
 test("lines and questions that cannot be read are listed with the reason", () => {
   const { questions, skipped } = parsePasted(
     [

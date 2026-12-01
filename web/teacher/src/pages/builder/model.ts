@@ -31,6 +31,9 @@ import {
 export const MIN_POINTS = 1;
 export const MAX_POINTS = 12;
 
+/** What a new hint costs, and the step costs go in, as internal/testfmt allows. */
+export const HINT_STEP = 0.5;
+
 /** The longest a typed text may be, in characters, as internal/testfmt allows. */
 export const MAX_TEXT = 200;
 

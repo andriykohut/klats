@@ -6,12 +6,9 @@ import { Button, Group } from "react-aria-components";
 import { cooldown } from "../../../cooldown";
 import { Icon } from "../../../ui/icons";
 import { formatPoints } from "../../live/journal";
-import { textDoc } from "../model";
+import { HINT_STEP, textDoc } from "../model";
 import { RichField } from "../RichField";
 import type { RemoveItem } from "./ItemList";
-
-/** What a new hint costs, and the step its cost changes by. */
-const COST_STEP = 0.5;
 
 type Part = "hint" | "explanation";
 
@@ -41,7 +38,7 @@ export function Extras(props: {
     setLast(part);
     onChange((x) =>
       part === "hint"
-        ? { ...x, hint: { content: textDoc(""), cost: COST_STEP } }
+        ? { ...x, hint: { content: textDoc(""), cost: HINT_STEP } }
         : { ...x, explanation: textDoc("") },
     );
   };
@@ -83,7 +80,7 @@ export function Extras(props: {
               <Button
                 aria-label={m.builder_hint_cost_less()}
                 isDisabled={hint.cost <= 0}
-                onPress={() => addCost(-COST_STEP)}
+                onPress={() => addCost(-HINT_STEP)}
               >
                 <Icon name="minus" />
               </Button>
@@ -93,7 +90,7 @@ export function Extras(props: {
               <Button
                 aria-label={m.builder_hint_cost_more()}
                 isDisabled={hint.cost >= q.points}
-                onPress={() => addCost(COST_STEP)}
+                onPress={() => addCost(HINT_STEP)}
               >
                 <Icon name="plus" />
               </Button>
