@@ -331,14 +331,14 @@ type Counts struct {
 // Cells has one entry per question of the test, in test order, unless
 // [LiveSnapshot.Drawn]: then Order holds the 0-based test index of each
 // question the participant got, in their own order, and Cells has one entry
-// per Order entry, in the same order. A cell is "correct" (full points before the cost
-// of a hint), "wrong" (answered with fewer), "pending" (a written answer the teacher has
-// not graded), "current" (while writing, the question after the last one
-// answered in the participant's own order) or "empty". Status is "writing",
-// "offline" or "finished". Grade is set once finished, on the scale of
-// [SittingInfo.Scale]; Pending counts the "pending" cells, which Grade scores
-// as 0. Hints holds the index in Cells of every question whose hint the
-// participant opened, ascending; it is never nil.
+// per Order entry, in the same order. A cell is "correct" (full points before
+// the cost of a hint), "wrong" (answered with fewer), "pending" (a written
+// answer the teacher has not graded), "current" (while writing, the question
+// after the last one answered in the participant's own order) or "empty".
+// Status is "writing", "offline" or "finished". Grade is set once finished, on
+// the scale of [SittingInfo.Scale]; Pending counts the "pending" cells, which
+// Grade scores as 0. Hints holds the index in Cells of every question whose
+// hint the participant opened, ascending; it is never nil.
 type LiveRow struct {
 	ParticipantID  string   `json:"participantId"`
 	Name           string   `json:"name"`
@@ -412,9 +412,10 @@ type ResultQuestion struct {
 // (see grading.Total); Overridden lists the ids of the overridden questions,
 // and Given maps each to the points the teacher set, before that cost. Hints
 // lists, in test order, the questions whose hint the participant opened, and
-// CorrectIDs those answered correctly (see grading.Result.Full). Writing is set while the participant is
-// still writing in the running sitting, and DurationSec is 0 until they
-// finish. SittingDate is when the participant's sitting started.
+// CorrectIDs those answered correctly (see grading.Result.Full). Writing is set
+// while the participant is still writing in the running sitting, and
+// DurationSec is 0 until they finish. SittingDate is when the participant's
+// sitting started.
 // Answers maps question id to the answer, for answered questions; Verdicts
 // maps question id to whether each part of the answer is right (see
 // grading.Verdict), for the questions with an answered part; Late lists the

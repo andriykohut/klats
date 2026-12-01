@@ -25,8 +25,8 @@ export function shortName(name: string): string {
 }
 
 /**
- * Counts a row's cells for its compact bar: `good` scored full points
- * ("correct", "full"), `bad` scored less ("wrong", "partial", "zero"),
+ * Counts a row's cells for its compact bar: `good` is correct ("correct",
+ * "full"), `bad` is not ("wrong", "partial", "zero"),
  * `answered` hides which ("answered"), and `left` is every other cell but
  * "absent", a question the student did not get, which is not counted.
  */

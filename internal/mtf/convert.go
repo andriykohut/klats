@@ -47,10 +47,10 @@ type converter struct {
 }
 
 // convert returns f as a test with default settings, apart from those [Open]
-// names, and an empty ID, and its notes, in question order. pictures holds the media table pictures stored, by
-// key; a question whose key is missing from it loses its picture. The error is
-// a store failure, or wraps [ErrDamaged] for a number question whose bounds are
-// not finite.
+// names, and an empty ID, and its notes, in question order. pictures holds the
+// media table pictures stored, by key; a question whose key is missing from it
+// loses its picture. The error is a store failure, or wraps [ErrDamaged] for a
+// number question whose bounds are not finite.
 func convert(f File, ms *media.Store, pictures map[string]testfmt.Image) (testfmt.Test, []wire.OpenNote, error) {
 	t := testfmt.Test{Version: 1, Title: strings.TrimSpace(f.Title), Palette: testfmt.DefaultPalette, Settings: testfmt.DefaultSettings(), Questions: []testfmt.Question{}}
 	if f.TimeLimit > 0 {

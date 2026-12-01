@@ -53,12 +53,12 @@ func Sniff(head []byte) bool {
 // test, already decoded by [testfmt.Decode], with an empty ID, and notes on
 // what the teacher should check, in question order. Settings the file has no
 // counterpart for keep [testfmt.DefaultSettings], except that a test with an
-// explanation reveals [testfmt.RevealExplanations] at the end of the test. A picture that cannot be
-// carried over is left out with an "image_lost" note. Errors wrap [ErrDamaged],
-// or are [ErrOldLayout], or are store failures returned as they are. After a
-// store failure, or an [ErrDamaged] found past the first picture, the pictures
-// stored before stay in ms. A converted test that Decode refuses is an error of
-// its own, a converter bug.
+// explanation reveals [testfmt.RevealExplanations] at the end of the test. A
+// picture that cannot be carried over is left out with an "image_lost" note.
+// Errors wrap [ErrDamaged], or are [ErrOldLayout], or are store failures
+// returned as they are. After a store failure, or an [ErrDamaged] found past
+// the first picture, the pictures stored before stay in ms. A converted test
+// that Decode refuses is an error of its own, a converter bug.
 func Open(r io.Reader, ms *media.Store) (testfmt.Test, []wire.OpenNote, error) {
 	pictures := map[string]testfmt.Image{}
 	f, err := read(r, func(key string, data []byte) error {

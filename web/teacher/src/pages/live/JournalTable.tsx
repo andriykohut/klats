@@ -87,9 +87,9 @@ const MIN_CELL = 8;
 /**
  * The class journal: one row per student in the order given, one cell per
  * question, and, given `pct`, a footer `footLabel` with the percent of
- * full-point answers per question (null while nobody answered), those under
+ * correct answers per question (null while nobody answered), those under
  * 60% highlighted. Above {@link COMPACT_AFTER} questions each row's cells
- * become one bar split into full, fewer and no points, labelled by
+ * become one bar split as {@link tally} counts them, labelled by
  * `barLabel`. `tools` and `legend` (a sample cell beside each label) fill the
  * strip above the head. Space left over goes to an empty last column, so
  * every column stays near the name. The "results" variant draws taller cells
@@ -304,7 +304,7 @@ function Pct({ pct, number }: { pct: number | null; number: number }) {
   );
 }
 
-/** A row's cells as one bar: full points, fewer points, answered, the rest. */
+/** A row's cells as one bar: correct, not correct, answered, the rest. */
 function Bar(props: {
   cells: JournalCell[];
   label: (t: ReturnType<typeof tally>) => string;

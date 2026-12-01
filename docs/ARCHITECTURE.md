@@ -236,9 +236,9 @@ design follows from where it runs:
    setting. Every result a device gets, from the finish or in the status of
    a heartbeat, a submit or `GET /api/test`, comes from `finishResult` in
    `internal/sitting/sync.go`:
-   - `grade`: the grade and how many questions got full points;
-   - `mistakes`: also the student's own numbers of the questions short of
-     full points, leaving out written answers until the teacher grades them;
+   - `grade`: the grade and how many questions were answered correctly;
+   - `mistakes`: also the student's own numbers of the questions not answered
+     correctly, leaving out written answers until the teacher grades them;
    - `explanations`: also the explanation of each of the student's questions
      that has one, with the question's text and whether it was answered
      correctly, but never the correct answer. By the `explain` setting they
