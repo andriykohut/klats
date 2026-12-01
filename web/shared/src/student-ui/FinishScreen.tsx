@@ -6,12 +6,17 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect } from "react";
-import type { FinishResult } from "../generated/wire";
+import type { Explanation, FinishResult } from "../generated/wire";
 import { gradeFill, gradeText } from "../grades";
 import { m } from "../paraglide/messages.js";
+import { RichView } from "../rich/RichView";
 import { countUp, popIn, sheet } from "./motion";
 import "./student-ui.css";
 import "./FinishScreen.css";
+
+/** The check and the cross, on a 24×24 grid. */
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const CROSS = "M6 6l12 12M18 6L6 18";
 
 /**
  * The finish sheet. With a result, the grade counts up inside a ring that
@@ -34,6 +39,12 @@ import "./FinishScreen.css";
  * pending. With "nothing", the ring stays unfilled, so it shows no share of
  * any scale, and holds a check; the sheet says only that the result went to
  * the teacher.
+ *
+ * "explanations" shows what "mistakes" does, then the result's explanations:
+ * each question's number, how it was answered, its text and its explanation.
+ * The ring then stands at the top while they scroll. Until the result brings
+ * them, `later` in it shows a line that they will come. Their arrival is
+ * announced politely, without reading them out.
  */
 export function FinishScreen({
   result,
@@ -68,7 +79,7 @@ export function FinishScreen({
   const ringName =
     verdict === null ? m.finish_grade({ grade: gradeName }) : gradeName;
   let mistakes: string | null = null;
-  if (result?.show === "mistakes") {
+  if (result?.show === "mistakes" || result?.show === "explanations") {
     const wrong = result.wrong ?? [];
     if (wrong.length > 0) mistakes = m.finish_wrong({ list: wrong.join(", ") });
     else if (!result.pending) mistakes = m.finish_no_wrong();
@@ -77,10 +88,19 @@ export function FinishScreen({
     ? `${ringName}. ${m.finish_correct(graded)}`
     : result && (sent ? m.finish_sent() : m.finish_pending());
 
+  const explanations = result?.explanations ?? [];
+  const list = explanations.length > 0;
+
   return (
-    <motion.section className="k-sheet k-finish" {...sheet(reduced)}>
+    <motion.section
+      className={`k-sheet k-finish${list ? " k-finish-list" : ""}`}
+      {...sheet(reduced)}
+    >
       <p className="k-sr-only" role="status">
         {mistakes ? `${announce}. ${mistakes}` : announce}
+      </p>
+      <p className="k-sr-only" role="status">
+        {list ? m.finish_explanations() : result?.later && m.finish_later()}
       </p>
       <div className="k-finish-ring">
         <div
@@ -121,13 +141,7 @@ export function FinishScreen({
                   viewBox="0 0 24 24"
                   aria-hidden="true"
                 >
-                  <path
-                    d={
-                      verdict === false
-                        ? "M6 6l12 12M18 6L6 18"
-                        : "M5 12.5l4.5 4.5L19 7.5"
-                    }
-                  />
+                  <path d={verdict === false ? CROSS : CHECK} />
                 </svg>
               ) : (
                 <span className="k-grade">
@@ -143,7 +157,8 @@ export function FinishScreen({
         </div>
         {verdict !== null && <p className="k-verdict">{gradeName}</p>}
       </div>
-      <div>
+      {/* Focusable, so the keyboard can scroll it. */}
+      <div className="k-finish-body" tabIndex={list ? 0 : undefined}>
         <h2 className="k-finish-title">
           {timeUp ? m.finish_time_up() : m.finish_title()}
         </h2>
@@ -181,7 +196,56 @@ export function FinishScreen({
             {mistakes}
           </motion.p>
         )}
+        {result?.later && (
+          <motion.p className="k-finish-note" {...popIn(1.17, reduced)}>
+            {m.finish_later()}
+          </motion.p>
+        )}
+        {list && (
+          <ul className="k-expl" aria-label={m.finish_explanations()}>
+            {explanations.map((e) => (
+              <Entry key={e.number} explanation={e} />
+            ))}
+          </ul>
+        )}
       </div>
     </motion.section>
+  );
+}
+
+function Entry({ explanation: e }: { explanation: Explanation }) {
+  return (
+    <li>
+      <h3 className="k-expl-head">
+        {m.finish_question({ number: e.number })}
+        {e.mark === "right" && (
+          <Mark className="k-mark-right" path={CHECK} text={m.finish_right()} />
+        )}
+        {e.mark === "wrong" && (
+          <Mark
+            className="k-mark-wrong"
+            path={CROSS}
+            text={m.finish_mark_wrong()}
+          />
+        )}
+      </h3>
+      <div className="k-expl-question">
+        <RichView doc={e.text} />
+      </div>
+      <div className="k-expl-text">
+        <RichView doc={e.content} />
+      </div>
+    </li>
+  );
+}
+
+function Mark(props: { className: string; path: string; text: string }) {
+  return (
+    <span className={`k-mark ${props.className}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={props.path} />
+      </svg>
+      {props.text}
+    </span>
   );
 }

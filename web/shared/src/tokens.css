@@ -48,6 +48,11 @@
   --k-on-dark-soft: rgba(255, 255, 255, 0.75);
   /* Confirmation dot: answers sent, result delivered. */
   --k-ok: #20c98b;
+  /* How a question was answered, on the finish sheet: text on its own tint. */
+  --k-right: #0b7a52;
+  --k-right-soft: #e0f5ec;
+  --k-wrong: #9a4a08;
+  --k-wrong-soft: #ffefe0;
 
   --k-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* A softer overshoot for progress segments filling. */

@@ -107,7 +107,7 @@
 }
 
 .k-finish-note {
-  max-width: calc(560 * var(--k-px));
+  max-width: calc(660 * var(--k-px));
   margin: calc(14 * var(--k-px)) 0 0;
   color: var(--k-muted);
   font-weight: 600;
@@ -140,6 +140,126 @@
   background: var(--k-tile);
   font-weight: 700;
   font-size: max(15px, calc(18 * var(--k-px)));
+}
+
+/*
+ * With explanations the words take the sheet's height and scroll, and the
+ * ring, smaller, stands at the top beside them.
+ */
+.k-finish-list {
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  padding: 0;
+}
+
+.k-finish-list .k-finish-ring {
+  width: auto;
+  padding-top: calc(44 * var(--k-px));
+}
+
+.k-finish-list .k-ring {
+  width: calc(200 * var(--k-px));
+  height: calc(200 * var(--k-px));
+}
+
+.k-finish-list .k-grade {
+  font-size: calc(76 * var(--k-px));
+}
+
+.k-finish-list .k-verdict-icon {
+  width: calc(84 * var(--k-px));
+  height: calc(84 * var(--k-px));
+}
+
+.k-finish-list .k-finish-body {
+  overflow-y: auto;
+  padding: calc(44 * var(--k-px)) calc(52 * var(--k-px)) calc(32 * var(--k-px))
+    calc(16 * var(--k-px));
+}
+
+.k-finish-body:focus-visible {
+  outline: 3px solid var(--k-focus);
+  outline-offset: -3px;
+}
+
+.k-expl {
+  margin: calc(24 * var(--k-px)) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.k-expl > li {
+  padding: calc(18 * var(--k-px)) 0;
+  border-top: max(1px, calc(2 * var(--k-px))) solid var(--k-soft);
+  overflow-wrap: anywhere;
+}
+
+.k-expl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8 * var(--k-px)) calc(14 * var(--k-px));
+  margin: 0;
+  font-weight: 800;
+  font-size: max(15px, calc(20 * var(--k-px)));
+}
+
+.k-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5 * var(--k-px));
+  padding: calc(3 * var(--k-px)) calc(12 * var(--k-px)) calc(3 * var(--k-px))
+    calc(8 * var(--k-px));
+  border-radius: 999px;
+  font-size: max(13px, calc(17 * var(--k-px)));
+}
+
+.k-mark svg {
+  width: calc(18 * var(--k-px));
+  height: calc(18 * var(--k-px));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.k-mark-right {
+  background: var(--k-right-soft);
+  color: var(--k-right);
+}
+
+.k-mark-wrong {
+  background: var(--k-wrong-soft);
+  color: var(--k-wrong);
+}
+
+.k-expl-question,
+.k-expl-text {
+  margin-top: calc(7 * var(--k-px));
+  font-weight: 600;
+  font-size: max(15px, calc(19 * var(--k-px)));
+  line-height: 1.4;
+}
+
+.k-expl-question {
+  color: var(--k-muted);
+}
+
+.k-expl-text {
+  font-size: max(16px, calc(20 * var(--k-px)));
+}
+
+.k-expl :is(p, ul, ol) {
+  margin: 0;
+}
+
+.k-expl li :is(ul, ol) {
+  padding-left: 1.2em;
+}
+
+.k-expl strong {
+  font-weight: 800;
 }
 
 /*
@@ -188,5 +308,28 @@
   .k-verdict-icon {
     width: calc(76 * var(--k-px));
     height: calc(76 * var(--k-px));
+  }
+
+  .k-finish-list {
+    grid-template-rows: none;
+    align-content: start;
+    padding: calc(32 * var(--k-px)) calc(24 * var(--k-px));
+  }
+
+  .k-finish-list :is(.k-finish-ring, .k-finish-body) {
+    padding: 0;
+  }
+
+  .k-finish-list .k-finish-body {
+    overflow: visible;
+  }
+
+  .k-finish-list .k-ring {
+    width: calc(180 * var(--k-px));
+    height: calc(180 * var(--k-px));
+  }
+
+  .k-expl {
+    text-align: left;
   }
 }

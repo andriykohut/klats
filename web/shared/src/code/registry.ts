@@ -1,6 +1,5 @@
 import type { createLowlight } from "lowlight";
-import type { StudentTest } from "../generated/wire";
-import { fieldsOf, walkNodes } from "../rich/walk";
+import { type Field, walkNodes } from "../rich/walk";
 
 /*
  * Code blocks are highlighted by lowlight, which the student app loads only
@@ -76,10 +75,10 @@ export function subscribeCode(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Reports whether any rich text of `test` holds a code block with a language. */
-export function hasCode(test: StudentTest): boolean {
+/** Reports whether any of `fields` holds a code block with a language. */
+export function hasCode(fields: Field[]): boolean {
   let found = false;
-  for (const f of fieldsOf(test)) {
+  for (const f of fields) {
     walkNodes(f.content, (n) => {
       found ||= n.type === "codeBlock" && !!n.attrs?.language;
     });

@@ -65,6 +65,11 @@
   "finish_time_up": "Час вийшов",
   "finish_wrong": "Помилки в питаннях: {list}",
   "finish_no_wrong": "Без помилок",
+  "finish_later": "Пояснення з’являться, коли вчитель завершить тест",
+  "finish_explanations": "Пояснення",
+  "finish_question": "Питання {number}",
+  "finish_right": "Правильно",
+  "finish_mark_wrong": "Неправильно",
   "timer_label": "Залишилося часу",
   "timer_left": [
     {

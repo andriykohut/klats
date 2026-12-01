@@ -64,6 +64,11 @@
   "finish_time_up": "Time is up",
   "finish_wrong": "Mistakes in questions: {list}",
   "finish_no_wrong": "No mistakes",
+  "finish_later": "Explanations will appear once your teacher ends the test",
+  "finish_explanations": "Explanations",
+  "finish_question": "Question {number}",
+  "finish_right": "Correct",
+  "finish_mark_wrong": "Wrong",
   "timer_label": "Time left",
   "timer_left": [
     {
