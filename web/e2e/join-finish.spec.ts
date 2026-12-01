@@ -59,7 +59,7 @@ test("the finish screen shows a pass grade of 50 % with a pass mark of 50", asyn
   // A pass/fail ring is named by the word under it.
   const name = m.grade_pass();
   await expect(student.getByRole("img", { name, exact: true })).toBeVisible();
-  await expect(student.locator(".k-finish [role=status]")).toHaveText(
+  await expect(student.locator(".k-finish [role=status]").first()).toHaveText(
     `${name}. ${m.finish_correct({ correct: 1, total: 3 })}`,
   );
 });

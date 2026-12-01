@@ -241,7 +241,11 @@ const uk = {
         "Шкала на вибір",
         "12-бальна з вашими порогами, відсотки або «зараховано / не зараховано».",
       ],
-      ["Що бачать учні в кінці", "Оцінку, оцінку й помилки або нічого."],
+      [
+        "Підказки й пояснення",
+        "Підказка може коштувати балів, а пояснення учні прочитають після тесту.",
+      ],
+      ["Що бачать учні в кінці", "Оцінку, помилки й пояснення — або нічого."],
       ["Старі тести", "Файли .mtf відкриваються самі."],
       ["Обмін тестами", "Передайте тест колезі файлом .klats."],
       ["Резервна копія", "Тести, класи й результати в одному файлі."],
@@ -371,7 +375,7 @@ const uk = {
         shot: "builder",
       },
       {
-        text: "Позначте правильні відповіді, а в «Налаштуваннях тесту» задайте час і шкалу оцінок.",
+        text: "Позначте правильні відповіді, за бажання додайте підказки й пояснення, а в «Налаштуваннях тесту» задайте час і шкалу оцінок.",
       },
       { text: "Натисніть «Запустити тест» і виберіть клас." },
       {
@@ -634,8 +638,12 @@ const en: typeof uk = {
         "The 12-point scale with your thresholds, percent, or pass/fail.",
       ],
       [
+        "Hints and explanations",
+        "A hint can cost points, and students read the explanations after the test.",
+      ],
+      [
         "What students see at the end",
-        "The grade, the grade and mistakes, or nothing.",
+        "The grade, the mistakes and the explanations, or nothing.",
       ],
       ["Old tests", ".mtf files just open."],
       ["Sharing tests", "Pass a test to a colleague as a .klats file."],
@@ -767,7 +775,7 @@ const en: typeof uk = {
         shot: "builder",
       },
       {
-        text: "Mark the right answers, and set the time and the grading scale in the test settings.",
+        text: "Mark the right answers, add hints and explanations if you like, and set the time and the grading scale in the test settings.",
       },
       { text: "Click “Start test” and pick the class." },
       {
