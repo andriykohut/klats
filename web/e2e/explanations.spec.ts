@@ -259,8 +259,11 @@ for (const [size, open] of [
     await expect(ring).toBeInViewport({ ratio: 1 });
     await expect(entry(page, 12)).not.toBeInViewport();
     await entry(page, 1).hover();
-    await page.mouse.wheel(0, 20_000);
-    await expect(entry(page, 12)).toBeInViewport({ ratio: 1 });
+    // Firefox scrolls at most a page at each turn of the wheel.
+    await expect(async () => {
+      await page.mouse.wheel(0, 2000);
+      await expect(entry(page, 12)).toBeInViewport({ ratio: 1, timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
     if (open === "computer") await expect(ring).toBeInViewport({ ratio: 1 });
   });
 }
