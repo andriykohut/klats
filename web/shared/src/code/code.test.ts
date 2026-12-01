@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { StudentTest } from "../generated/wire";
 import { contrast, PALETTES } from "../palettes";
+import { type Field, fieldsOf } from "../rich/walk";
 import { hasCode, TOKEN_COLOURS } from "./registry";
 
 const doc = (...content: unknown[]) => ({ type: "doc", content });
@@ -10,14 +11,14 @@ const code = (language?: string) => ({
   content: [{ type: "text", text: "x" }],
 });
 
-/** A one-question test with the extra fields of `q`. */
-const one = (q: object): StudentTest =>
-  ({
+/** The fields of a one-question test with the extra fields of `q`. */
+const one = (q: object): Field[] =>
+  fieldsOf({
     title: "t",
     palette: "teal",
     navigation: "free",
     questions: [{ id: "q1", type: "single", text: doc(), options: [], ...q }],
-  }) as StudentTest;
+  } as StudentTest);
 
 test("token colours meet contrast on every palette's code background", () => {
   for (const [token, colour] of Object.entries(TOKEN_COLOURS)) {

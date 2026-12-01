@@ -17,11 +17,12 @@ import {
 } from "@klats/shared/palettes.ts";
 import { m } from "@klats/shared/paraglide/messages.js";
 import { isLocale, setLocale } from "@klats/shared/paraglide/runtime.js";
+import { type Field, fieldsOf } from "@klats/shared/rich/walk.ts";
 import * as api from "./api";
 import { loadHighlighter } from "./code";
 import { watchFocus } from "./input/focus";
 import { loadMath } from "./math";
-import { preloadMedia, releaseMedia, retryMedia } from "./media";
+import { moreMedia, preloadMedia, releaseMedia, retryMedia } from "./media";
 import { route } from "./route";
 import { ApiError, Connection, type ConnectionState } from "./sync/connection";
 import { AnswerQueue } from "./sync/queue";
@@ -185,18 +186,20 @@ function count(st: Status): void {
   });
 }
 
-/** How often a finish screen with a pending grade asks the server whether it is graded. */
+/** How often a finish screen that waits for a grade or explanations asks the server for them. */
 const PENDING_POLL_MS = 10_000;
 let pendingPoll: ReturnType<typeof setInterval> | undefined;
 
 /**
- * Keeps a poll running while the finish screen shows a pending grade and no
- * session syncs. The event stream announces the teacher's grade, but it closes
- * for good on its first error, so the poll is what delivers it after a drop.
+ * Keeps a poll running while the finish screen waits for the teacher's grade
+ * or for explanations, and no session syncs. The event stream announces both,
+ * but it closes for good on its first error, so the poll is what delivers them
+ * after a drop.
  */
 function pollPending(): void {
+  const { screen, result } = state;
   const waiting =
-    state.screen.name === "finish" && !!state.result?.pending && !session;
+    screen.name === "finish" && (result?.pending || result?.later) && !session;
   if (waiting && pendingPoll === undefined) {
     pendingPoll = setInterval(() => {
       api.heartbeat(0).then(follow, () => {});
@@ -306,25 +309,31 @@ function sync(id: string, res?: TestResponse): AnswerQueue {
 }
 
 /**
- * Loads KaTeX when `test` has formulas. It is not retried: when the load
- * fails, the formulas keep showing their LaTeX source.
+ * Loads KaTeX when `fields` have formulas, and the code highlighter when they
+ * have a code block with a language. Neither is retried: when a load fails,
+ * formulas keep showing their LaTeX source, and code stays plain text.
  */
-function loadFormulas(test: StudentTest): void {
-  if (hasMath(test)) loadMath().catch(() => {});
-}
-
-/**
- * Loads the code highlighter when `test` has a code block with a language. It
- * is not retried: when the load fails, code stays plain text.
- */
-function loadHighlighting(test: StudentTest): void {
-  if (hasCode(test)) loadHighlighter().catch(() => {});
+function loadRenderers(fields: Field[]): void {
+  if (hasMath(fields)) loadMath().catch(() => {});
+  if (hasCode(fields)) loadHighlighter().catch(() => {});
 }
 
 function end(): void {
   session?.conn.stop();
   session = null;
   releaseMedia();
+}
+
+/** Stops syncing and gives the finish screen its result. */
+function setResult(result: FinishResult): void {
+  end();
+  update({ result });
+  loadRenderers(
+    (result.explanations ?? []).flatMap((e) => [
+      { content: e.text },
+      { content: e.content },
+    ]),
+  );
 }
 
 /**
@@ -361,8 +370,7 @@ async function enterTest(name?: string): Promise<void> {
   // reloads become possible.
   const queue = sync(id, res);
   preloadMedia(test);
-  loadFormulas(test);
-  loadHighlighting(test);
+  loadRenderers(fieldsOf(test));
   paint(test.palette);
   const answers: Record<string, Answer> = Object.fromEntries(
     test.questions.map((q) => [q.id, queue.current(q.id) ?? {}]),
@@ -412,10 +420,7 @@ async function follow(st: Status): Promise<void> {
       return resume();
     case "finish":
       // A result means the server holds every answer it will grade.
-      if (step.result) {
-        end();
-        update({ result: step.result });
-      }
+      if (step.result) setResult(step.result);
       return show({ name: "finish" });
     case "kicked":
       end();
@@ -523,6 +528,35 @@ export function answer(questionId: string, a: Answer): void {
   save({ index: state.index });
 }
 
+/**
+ * Opens the hint of the question: it is in the test from then on, as it is
+ * when the test loads again. Resolves to false when the teacher's computer
+ * did not answer or refused, which the student may try again: a hint whose
+ * reply was lost costs once.
+ */
+export async function openHint(questionId: string): Promise<boolean> {
+  const s = session;
+  try {
+    const { content } = await api.openHint(questionId);
+    if (!state.test || session !== s) return true;
+    const questions = state.test.questions.map((q) =>
+      q.id === questionId && q.hint
+        ? { ...q, hint: { ...q.hint, content } }
+        : q,
+    );
+    const test = { ...state.test, questions };
+    update({ test });
+    moreMedia(test);
+    loadRenderers(fieldsOf(test));
+    return true;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) {
+      await follow({ state: "kicked" });
+    }
+    return false;
+  }
+}
+
 export function go(index: number): void {
   update({ index });
   save({ index });
@@ -563,8 +597,7 @@ export async function finishTest(): Promise<void> {
     const result = await retry(api.finish);
     if (session !== s) return;
     await s.conn.drain();
-    end();
-    update({ result });
+    setResult(result);
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) {
       await follow({ state: "kicked" });

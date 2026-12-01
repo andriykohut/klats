@@ -174,12 +174,23 @@ design follows from where it runs:
    the last answered one, whichever is later (`resume`, in
    `web/student/src/app.ts`). The server does not check positions.
 
+   Of a question's *hint*, the test says only that there is one and whether
+   opening it costs points. The student app asks before it opens one that
+   does, and `POST /api/hint` then stores the opening in the `hints` table
+   and replies with the hint's text. Every later `GET /api/test` carries the
+   text, on whichever computer the student writes. An opening is never queued:
+   without a connection the hint stays closed, and opening twice, such as
+   after a lost reply, counts once. The student app disables the button once
+   the time is up; the server refuses an opening only after the finish, since
+   it never cuts a student off.
+
    Each pick goes into the answer queue and out to `POST /api/answers`. A
    heartbeat, `POST /api/heartbeat`, runs every 5 s, and `POST /api/focus`
    reports each time the student leaves the page.
 5. **Live view.** The teacher app shows `GET /api/sittings/current`: one row
    per student, with a cell per question, counts, and events such as joined,
-   offline, back online, finished and left the page. It refetches when the
+   offline, back online, finished and left the page. A cell whose hint the
+   student opened has a bulb. The view refetches when the
    teacher event stream says `live`, which the engine sends at most every
    250 ms.
 6. **End.** `POST /api/sittings/current/end`:
@@ -204,6 +215,14 @@ design follows from where it runs:
    A blank written answer scores 0 and is not pending. Setting the points,
    even 0, grades it, and the student's device gets the new grade.
 
+   An opened hint's cost, in half points, comes off what its answer earned,
+   down to 0 (`grading.Total`). Whether an answer is correct is decided before
+   that, so the class percents, the live cells and the ✓ beside an explanation
+   count a right answer as right whatever its hint cost, while the results'
+   cells show the points left. Points the teacher sets stand as they are,
+   except a written answer's: they are for the answer itself, and the cost
+   comes off them.
+
    When the test's questions carry tags, the results also score each tag
    (`tagScores`, in `internal/sitting/tags.go`): the points earned on its
    questions out of the points available on them, counting only the
@@ -217,16 +236,24 @@ design follows from where it runs:
    setting. Every result a device gets, from the finish or in the status of
    a heartbeat, a submit or `GET /api/test`, comes from `finishResult` in
    `internal/sitting/sync.go`:
-   - `grade`: the grade and how many questions got full points;
-   - `mistakes`: also the student's own numbers of the questions short of
-     full points, leaving out written answers until the teacher grades them;
+   - `grade`: the grade and how many questions were answered correctly;
+   - `mistakes`: also the student's own numbers of the questions not answered
+     correctly, leaving out written answers until the teacher grades them;
+   - `explanations`: also the explanation of each of the student's questions
+     that has one, with the question's text and whether it was answered
+     correctly, but never the correct answer. By the `explain` setting they
+     come once the teacher ends the sitting (`end`) or from the student's own
+     finish (`finish`), which locks the answers for good. Until then the
+     result carries `later`, and the finish screen asks for a new result every
+     10 s, as it does for a pending grade, in case the event stream is gone;
    - `nothing`: no grade, count or pending flag at all. The teacher's
      finished event and the results still carry the grade.
 8. **Export.** `POST /api/assignments/{id}/export` writes an Excel
    workbook, to the path the teacher picks in the save dialog, or as a
    download in a plain browser. The library's `.klats` export
    (`POST /api/tests/{id}/export`) goes the same way, through `deliver` in
-   `internal/teacherapi/results.go`. The save dialog's file replaces the
+   `internal/teacherapi/results.go`. The workbook of a test with hints has a
+   column with how many each student opened. The save dialog's file replaces the
    old one whole, through a temporary file and a rename. A download is
    written to a temporary file in the data folder's `tmp/` first and sent
    with its length, so a write that fails partway is an error, never a short
@@ -235,7 +262,8 @@ design follows from where it runs:
    results, and `DELETE /api/assignments/{id}/participants/{participantId}`
    one student's row. The foreign keys cascade: an assignment takes its
    sittings, participants, answers, moved devices, overrides and events with
-   it, and a participant takes its answers, moved devices and overrides.
+   it, and a participant takes its answers, opened hints, moved devices and
+   overrides.
    Deleting a participant also marks the export stale. Both reply 204, 404
    `not_found` for an unknown id (or a participant of another assignment),
    and 409 `sitting_active` while that assignment's sitting runs. The
@@ -310,7 +338,9 @@ too. What happens then depends on how the student finished:
   fetch it again. The moved-off device never showed a grade, so its changes
   can't be a probe. They may also be the only copy of answers given before
   the move, on an old computer that was offline at the end. So a settled
-  grade can still change when such leftovers arrive.
+  grade can still change when such leftovers arrive. Explanations that show
+  at the end of the sitting don't change the rule: answers given before it
+  still count when they come late, flagged as such.
   `participant.refuses`, in `internal/sitting/sync.go`, holds this rule.
 
 **Time is the server's, and the server never cuts a student off.** A test's
@@ -494,7 +524,9 @@ Students may have the address bookmarked.
   - Grading happens only on the server.
   - A student sees what the test's reveal setting allows: their grade and
     how many questions they got fully right, that and the numbers of the
-    questions they missed, or nothing.
+    questions they missed, those and the explanations, or nothing.
+  - A hint's text leaves the server only once the student has opened it, and
+    an explanation only in a finish result that may show it.
 - **Rich text is data, not HTML.** Questions and options are stored as
   ProseMirror-style JSON, validated against an allow-list by
   `internal/rich`, and rendered by a React component, never as an HTML
@@ -602,9 +634,15 @@ current webview.
   neither a running sitting nor past results. An assignment can hold several
   sittings: the data model is ready for make-up sittings, which the UI does
   not offer yet.
+- **A test's version follows from its contents.** `testfmt.Decode` gives
+  version 2 to a test with a hint, an explanation or the reveal
+  `explanations`, and 1 to any other, whatever the document says, and refuses
+  a higher one. A program that reads only version 1 then refuses such a test
+  as made by a newer version instead of dropping its hints, and still opens
+  every other test.
 - **Knowing when an export is out of date.** The `assignments` table has
   three columns for this:
-  - Any stored answer, live or late, and any override sets `export_stale`
+  - Any stored answer, live or late, any opened hint and any override sets `export_stale`
     and bumps `results_rev`, once per request.
   - An export reads the results along with their `results_rev`. When the
     file is written, it records `exported_at`. It clears `export_stale` only
@@ -687,8 +725,13 @@ and turns each into a Klats test. Klats never writes the format.
   - The eight question types become `single`, `multi`, `order`, `match`,
     `truefalse`, `number`, `short` and `hotspot`. A click area becomes the
     rectangle around it.
-  - The time limit becomes each student's own timer. Every other setting is
-    the default; the file's grade table is read and ignored.
+  - A question's hint becomes its hint, at the points its penalty takes, at
+    most 12, and a comment becomes its explanation. Both are converted like
+    question text, and one with no text or picture gives nothing.
+  - The time limit becomes each student's own timer, and a test with an
+    explanation shows them at the end of the sitting (the reveal
+    `explanations`). Every other setting is the default; the file's grade
+    table is read and ignored.
   - Themes group questions, and a theme may ask some of its own at random. A
     file with one theme holding questions gets no tags; when that theme asks
     some but not all of them at random, the test draws as many from all its
@@ -707,7 +750,6 @@ and turns each into a Klats test. Klats never writes the format.
     rectangle around it;
   - `order_extra_dropped`: ordering items outside the order were removed,
     with how many;
-  - `hint_dropped`: a hint or an explanation, which Klats has no place for;
   - `text_cut`: a text over the caps of Klats was shortened.
 - **Real files in tests:** real files hold personal data, so none is in the
   repository, and tests build synthetic ones with `internal/mtf/mtftest`,

@@ -39,7 +39,8 @@ export function useMediaURL(name: string): string {
 
 /**
  * Returns the media names a test shows, without repeats: those in each
- * question's text and body, in its options and targets, and its own image.
+ * question's text, opened hint and body, in its options and targets, and its
+ * own image.
  * The names come from the server's payload, which has already checked them.
  */
 export function mediaOf(test: StudentTest): string[] {

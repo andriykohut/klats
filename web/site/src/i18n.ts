@@ -241,7 +241,11 @@ const uk = {
         "Шкала на вибір",
         "12-бальна з вашими порогами, відсотки або «зараховано / не зараховано».",
       ],
-      ["Що бачать учні в кінці", "Оцінку, оцінку й помилки або нічого."],
+      [
+        "Підказки й пояснення",
+        "Підказка може коштувати балів, а пояснення учні прочитають після тесту.",
+      ],
+      ["Що бачать учні в кінці", "Оцінку, помилки й пояснення — або нічого."],
       ["Старі тести", "Файли .mtf відкриваються самі."],
       ["Обмін тестами", "Передайте тест колезі файлом .klats."],
       ["Резервна копія", "Тести, класи й результати в одному файлі."],
@@ -371,7 +375,7 @@ const uk = {
         shot: "builder",
       },
       {
-        text: "Позначте правильні відповіді, а в «Налаштуваннях тесту» задайте час і шкалу оцінок.",
+        text: "Позначте правильні відповіді, за бажання додайте підказки й пояснення, а в «Налаштуваннях тесту» задайте час і шкалу оцінок.",
       },
       { text: "Натисніть «Запустити тест» і виберіть клас." },
       {
@@ -428,7 +432,7 @@ const uk = {
       h: "Чи може тест скласти штучний інтелект?",
       p: "Так. Будь-який чат-бот зі штучним інтелектом, навіть безплатний, може написати питання так, щоб Клац їх прочитав.",
       steps: [
-        "У тесті натисніть «Скласти з ШІ», опишіть, який тест потрібен (тему, клас, кількість питань), і натисніть «Копіювати запит».",
+        "У тесті натисніть «Скласти з ШІ», опишіть, який тест потрібен (тему, клас, кількість питань, чи додати підказки й пояснення), і натисніть «Копіювати запит».",
         "Вставте запит у чат-бот і надішліть.",
         "Скопіюйте відповідь чат-бота кнопкою копіювання на блоці коду й вставте її в поле нижче.",
         "Праворуч одразу видно, які питання розпізнано, а які рядки пропущено й чому. Натисніть «Додати».",
@@ -634,8 +638,12 @@ const en: typeof uk = {
         "The 12-point scale with your thresholds, percent, or pass/fail.",
       ],
       [
+        "Hints and explanations",
+        "A hint can cost points, and students read the explanations after the test.",
+      ],
+      [
         "What students see at the end",
-        "The grade, the grade and mistakes, or nothing.",
+        "The grade, the mistakes and the explanations, or nothing.",
       ],
       ["Old tests", ".mtf files just open."],
       ["Sharing tests", "Pass a test to a colleague as a .klats file."],
@@ -767,7 +775,7 @@ const en: typeof uk = {
         shot: "builder",
       },
       {
-        text: "Mark the right answers, and set the time and the grading scale in the test settings.",
+        text: "Mark the right answers, add hints and explanations if you like, and set the time and the grading scale in the test settings.",
       },
       { text: "Click “Start test” and pick the class." },
       {
@@ -824,7 +832,7 @@ const en: typeof uk = {
       h: "Can AI write a test?",
       p: "Yes. Any AI chatbot, free ones included, can write questions in a form Klats reads.",
       steps: [
-        "In a test, click “Write with AI”, describe the test you need (the topic, the class, how many questions), and click “Copy the prompt”.",
+        "In a test, click “Write with AI”, describe the test you need (the topic, the class, how many questions, whether to add hints and explanations), and click “Copy the prompt”.",
         "Paste the prompt into the chatbot and send it.",
         "Copy the chatbot’s reply with the copy button on its code block, and paste it into the box below.",
         "The right side shows at once which questions were recognised, and which lines were left out and why. Click “Add”.",

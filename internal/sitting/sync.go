@@ -26,6 +26,13 @@ const (
 	offlineAfter = 15 * time.Second
 )
 
+// Values of [wire.Explanation.Mark].
+const (
+	markRight   = "right"
+	markWrong   = "wrong"
+	markPending = "pending"
+)
+
 // delivery is a change that was stored.
 type delivery struct {
 	a        *active
@@ -473,7 +480,7 @@ func (e *Engine) Tick() {
 // grade grades the participant against their own questions of the sitting's
 // test snapshot.
 func (a *active) grade(p *participant) grading.Result {
-	return grading.Total(a.testOf(p), p.answers, p.overrides)
+	return grading.Total(a.testOf(p), p.answers, p.overrides, p.hints)
 }
 
 // finishResult returns what the participant's device is told of its grade,
@@ -487,10 +494,29 @@ func (a *active) finishResult(p *participant) wire.FinishResult {
 	}
 	r := a.grade(p)
 	res.Grade, res.Correct, res.Pending = r.Grade, r.Correct, r.Pending > 0
-	if s.Reveal == testfmt.RevealMistakes {
+	if s.Reveal == testfmt.RevealMistakes || s.Reveal == testfmt.RevealExplanations {
 		for _, i := range r.Missed {
 			res.Wrong = append(res.Wrong, i+1)
 		}
+	}
+	if s.Reveal != testfmt.RevealExplanations {
+		return res
+	}
+	if s.Explain == testfmt.ExplainEnd && !a.sitting.EndedAt.Valid {
+		res.Later = slices.ContainsFunc(p.questions, testfmt.Question.HasExplanation)
+		return res
+	}
+	for i, q := range p.questions {
+		if !q.HasExplanation() {
+			continue
+		}
+		mark := markWrong
+		if _, overridden := p.overrides[q.ID]; grading.IsPending(q, p.answers[q.ID], overridden) {
+			mark = markPending
+		} else if r.Full[q.ID] {
+			mark = markRight
+		}
+		res.Explanations = append(res.Explanations, wire.Explanation{Number: i + 1, Mark: mark, Text: q.Text, Content: q.Explanation})
 	}
 	return res
 }

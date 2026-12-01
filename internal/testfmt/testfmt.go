@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -46,6 +47,18 @@ type Question struct {
 	Rubric         string          `json:"rubric,omitempty"`
 	// Tags are trimmed, none blank or repeated, and kept for every type.
 	Tags []string `json:"tags,omitempty"`
+	// Hint and Explanation are kept for every type, also while their document
+	// is empty; [Question.HasHint] and [Question.HasExplanation] say whether a
+	// student has something to read.
+	Hint        *Hint           `json:"hint,omitempty"`
+	Explanation json.RawMessage `json:"explanation,omitempty"`
+}
+
+// Hint is what a student may open during the test. Opening it takes Cost, 0-12
+// in steps of 0.5, off the points the answer earns.
+type Hint struct {
+	Content json.RawMessage `json:"content"`
+	Cost    float64         `json:"cost"`
 }
 
 // Option is a choice, statement, row, item, word or label. Target is the id of
@@ -131,46 +144,59 @@ const (
 	maxListLen     = 50
 	maxTextRunes   = 200
 	maxRubricRunes = 2000
+
+	maxHintCost = 12
 )
 
 var palettes = []string{DefaultPalette, "grape", "coral", "lavender", "classic"}
 
-// ErrTooNew is returned by [Decode] for a test whose version is above 1, the
-// only format this program reads: a newer program made it.
+// A test that a program knowing only versionPlain can read has that version;
+// one with a hint, an explanation or [RevealExplanations] has versionExtras.
+const (
+	versionPlain  = 1
+	versionExtras = 2
+)
+
+// ErrTooNew is returned by [Decode] for a test whose version is above 2, the
+// newest format this program reads: a newer program made it.
 var ErrTooNew = errors.New("testfmt: test made by a newer version")
 
 // Decode parses and validates a test document, returning [ErrTooNew] for a
-// version above 1. An empty palette becomes DefaultPalette. Settings left
-// empty (an empty mode, kind, reveal or navigation, nil thresholds, a zero pass
-// mark) become those of [DefaultSettings], so a test without settings decodes
-// to the defaults and Scale.Thresholds is never nil. A time limit mode other
-// than "none", "student" or "common", minutes outside 0-300 (or 0 unless the
-// mode is "none"), over 100 draw lines, a draw count outside 1-1000, a draw tag
-// of only white space or of over 200 characters, a scale kind other than
-// "points12", "percent" or "pass", thresholds that are not 11 strictly rising
-// values in 1-100, a pass mark outside 1-100, a reveal other than "grade",
-// "mistakes" or "nothing" and a navigation other than "free" or "forward" are
-// errors. Every rich-text field is replaced by the canonical JSON of its parsed
-// rich.Doc (a missing or null field becomes an empty document), so callers
-// persist the result rather than the input. Draw and question tags are trimmed.
-// Each question keeps its Tags and only the fields its type uses, though
-// Options is never nil, so it encodes as a list (empty for a type without
-// options), as the TypeScript type promises. An option's Target that names no
-// target or body gap is cleared, and a gaps question's Gaps are brought in line
-// with its body: one entry for each gap node, in body order. A list of over 50
-// entries or with a repeated id or tag (for gaps, both before and after that
-// step), a blank tag, an accepted text, choice or tag of over 200 characters, a
-// rubric of over 2,000, a coordinate outside 0 to 1, an area shape other than
-// "rect" or "ellipse", a word bank gap with more than one word, a matching
-// target shared by two left items and a label point shared by two labels are
-// errors. Content problems such as a missing correct option are not errors
-// here; see Test.Problems.
+// version above 2. The version it returns follows from the contents: 2 for a
+// test with a hint, an explanation or the reveal "explanations", and 1 for any
+// other. An empty palette becomes DefaultPalette. Settings left empty (an empty
+// mode, kind, reveal, explain or navigation, nil thresholds, a zero pass mark)
+// become those of [DefaultSettings], so a test without settings decodes to the
+// defaults and Scale.Thresholds is never nil. A time limit mode other than
+// "none", "student" or "common", minutes outside 0-300 (or 0 unless the mode is
+// "none"), over 100 draw lines, a draw count outside 1-1000, a draw tag of only
+// white space or of over 200 characters, a scale kind other than "points12",
+// "percent" or "pass", thresholds that are not 11 strictly rising values in
+// 1-100, a pass mark outside 1-100, a reveal other than "grade", "mistakes",
+// "explanations" or "nothing", an explain other than "end" or "finish" and a
+// navigation other than "free" or "forward" are errors. Every rich-text field
+// is replaced by the canonical JSON of its parsed rich.Doc (a missing or null
+// field becomes an empty document, except an explanation, which becomes nil),
+// so callers persist the result rather than the input. Draw and question tags
+// are trimmed. Each question keeps its Tags, Hint and Explanation, and of the
+// other fields only those its type uses, though Options is never nil, so it
+// encodes as a list (empty for a type without options), as the TypeScript type
+// promises. An option's Target that names no target or body gap is cleared, and
+// a gaps question's Gaps are brought in line with its body: one entry for each
+// gap node, in body order. A list of over 50 entries or with a repeated id or
+// tag (for gaps, both before and after that step), a blank tag, an accepted
+// text, choice or tag of over 200 characters, a rubric of over 2,000, a
+// coordinate outside 0 to 1, an area shape other than "rect" or "ellipse", a
+// word bank gap with more than one word, a matching target shared by two left
+// items, a label point shared by two labels and a hint cost outside 0-12 or not
+// a multiple of 0.5 are errors. Content problems such as a missing correct
+// option are not errors here; see Test.Problems.
 func Decode(raw []byte) (Test, error) {
 	var t Test
 	if err := json.Unmarshal(raw, &t); err != nil {
 		return Test{}, fmt.Errorf("testfmt: %w", err)
 	}
-	if t.Version > 1 {
+	if t.Version > versionExtras {
 		return Test{}, fmt.Errorf("%w: version %d", ErrTooNew, t.Version)
 	}
 	if t.Palette == "" {
@@ -187,6 +213,10 @@ func Decode(raw []byte) (Test, error) {
 		if err := q.decode(); err != nil {
 			return Test{}, fmt.Errorf("testfmt: question %q: %w", q.ID, err)
 		}
+	}
+	t.Version = versionPlain
+	if t.Settings.Reveal == RevealExplanations || slices.ContainsFunc(t.Questions, func(q Question) bool { return q.HasHint() || q.HasExplanation() }) {
+		t.Version = versionExtras
 	}
 	return t, nil
 }
@@ -211,6 +241,9 @@ func (q *Question) decode() error {
 		if q.Body, err = canonical(q.Body, k.bodyMode); err != nil {
 			return fmt.Errorf("body: %w", err)
 		}
+	}
+	if err := q.decodeExtras(); err != nil {
+		return err
 	}
 	if err := checkImage(q.Image); err != nil {
 		return err
@@ -249,6 +282,26 @@ func (q *Question) decode() error {
 	q.clearDanglingTargets()
 	if k.validate != nil {
 		return k.validate(*q)
+	}
+	return nil
+}
+
+func (q *Question) decodeExtras() error {
+	var err error
+	if h := q.Hint; h != nil {
+		if h.Content, err = canonical(h.Content, rich.Block); err != nil {
+			return fmt.Errorf("hint: %w", err)
+		}
+		if h.Cost < 0 || h.Cost > maxHintCost || h.Cost*2 != math.Trunc(h.Cost*2) {
+			return fmt.Errorf("hint cost %v not a multiple of 0.5 in 0-%d", h.Cost, maxHintCost)
+		}
+	}
+	if absent(q.Explanation) {
+		q.Explanation = nil
+		return nil
+	}
+	if q.Explanation, err = canonical(q.Explanation, rich.Block); err != nil {
+		return fmt.Errorf("explanation: %w", err)
 	}
 	return nil
 }
@@ -396,9 +449,22 @@ func (q Question) PlainText() string {
 	return strings.Join(parts, "\n")
 }
 
+// HasHint reports whether the question has a hint to open: one whose document
+// is empty counts as none.
+func (q Question) HasHint() bool {
+	return q.Hint != nil && !isEmpty(q.Hint.Content, rich.Block)
+}
+
+// HasExplanation reports whether the question has an explanation to read: an
+// empty document counts as none.
+func (q Question) HasExplanation() bool {
+	return !isEmpty(q.Explanation, rich.Block)
+}
+
 // Media returns the name of every image and audio file the test uses, in
 // question order, without repeats: those in question text, the question's
-// image, target content and images, option content and option images.
+// image, target content and images, option content, option images, the hint and
+// the explanation.
 func (t Test) Media() []string {
 	var out []string
 	add := func(name string) {
@@ -431,6 +497,10 @@ func (t Test) Media() []string {
 				add(o.Image.Src)
 			}
 		}
+		if q.Hint != nil {
+			addDoc(q.Hint.Content, rich.Block)
+		}
+		addDoc(q.Explanation, rich.Block)
 	}
 	return out
 }
@@ -439,8 +509,14 @@ func (t Test) Media() []string {
 // missing or null field: the builder autosaves drafts that have no text yet.
 const emptyDoc = `{"type":"doc","content":[]}`
 
+// absent reports whether a rich field is missing or null.
+func absent(raw json.RawMessage) bool {
+	raw = bytes.TrimSpace(raw)
+	return len(raw) == 0 || bytes.Equal(raw, []byte("null"))
+}
+
 func canonical(raw json.RawMessage, mode rich.Mode) (json.RawMessage, error) {
-	if len(bytes.TrimSpace(raw)) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+	if absent(raw) {
 		return json.RawMessage(emptyDoc), nil
 	}
 	doc, err := rich.Parse(raw, mode)

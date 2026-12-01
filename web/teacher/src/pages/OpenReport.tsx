@@ -9,7 +9,6 @@ const NOTES: Record<string, (n: OpenNote) => string> = {
   area_reshaped: () => m.note_area_reshaped(),
   order_extra_dropped: (n) =>
     m.note_order_extra_dropped({ count: n.count ?? 0 }),
-  hint_dropped: () => m.note_hint_dropped(),
   text_cut: () => m.note_text_cut(),
 };
 

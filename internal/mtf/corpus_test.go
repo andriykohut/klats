@@ -14,7 +14,7 @@ import (
 
 // TestCorpus opens every .mtf file under the directories listed in
 // KLATS_MTF_CORPUS into one store, and logs per directory the questions per
-// type, the notes per code and the slowest file. Real files hold personal
+// type, the hints, the explanations, the notes per code and the slowest file. Real files hold personal
 // data, so they never enter the repository, and failures name files by base
 // name only.
 func TestCorpus(t *testing.T) {
@@ -24,7 +24,7 @@ func TestCorpus(t *testing.T) {
 	}
 	ms, _ := store(t)
 	for _, dir := range filepath.SplitList(dirs) {
-		var files int
+		var files, hints, explanations int
 		types, notes := map[string]int{}, map[string]int{}
 		var slowest time.Duration
 		var slowestName string
@@ -55,13 +55,19 @@ func TestCorpus(t *testing.T) {
 			}
 			for _, q := range test.Questions {
 				types[q.Type]++
+				if q.HasHint() {
+					hints++
+				}
+				if q.HasExplanation() {
+					explanations++
+				}
 			}
 			for _, n := range ns {
 				notes[n.Code]++
 			}
 			return nil
 		})
-		t.Logf("%s: %d files, questions per type %v, notes per code %v, slowest file %s in %v",
-			filepath.Base(dir), files, types, notes, slowestName, slowest)
+		t.Logf("%s: %d files, questions per type %v, %d hints, %d explanations, notes per code %v, slowest file %s in %v",
+			filepath.Base(dir), files, types, hints, explanations, notes, slowestName, slowest)
 	}
 }

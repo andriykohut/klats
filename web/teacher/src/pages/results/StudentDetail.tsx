@@ -35,7 +35,9 @@ import { AnswerReview } from "./AnswerReview";
  * question as the sitting's test had it, the answer reviewed by its type (see
  * {@link AnswerReview}), and the points, which the teacher can set from 0 to
  * the question's points or reset to the automatic score. The grade follows at
- * once. Questions the student did not get are left out; the rest keep their
+ * once. A question whose hint the student opened says so, with what it took
+ * off; a written answer's field holds the points the teacher gave, before
+ * that, with the cost beside it. Questions the student did not get are left out; the rest keep their
  * numbers in the test, with the student's own number beside any that differs
  * (see `ResultRow.order`). `focus` is a question whose points field takes
  * focus as the panel opens. It renders nothing once the participant is no
@@ -128,7 +130,7 @@ export function StudentDetail(props: {
                       own={row.order.indexOf(q.question.id) + 1}
                       question={q}
                       row={row}
-                      points={row.points[i]}
+                      points={row.given[q.question.id] ?? row.points[i]}
                       autoFocus={props.focus === q.question.id}
                       assignmentId={props.results.assignmentId}
                     />
@@ -163,6 +165,10 @@ function QuestionResult(props: {
   const overridden = row.overridden.includes(q.id);
   const pending = row.pendingIds.includes(q.id);
   const late = row.late.includes(q.id);
+  const hinted = row.hints.includes(q.id);
+  // Points set by hand stand, except a written answer's, which lose the cost.
+  const cost = overridden && q.type !== "open" ? 0 : (q.hint?.cost ?? 0);
+  const took = hinted && cost > 0 ? formatPoints(cost, getLocale()) : "";
   // The field shows what was typed until the server's points change. A
   // pending answer starts blank, so that a 0 typed over its automatic 0 is a
   // change and grades the answer.
@@ -199,6 +205,13 @@ function QuestionResult(props: {
           </span>
         )}
         {overridden && <span className="j-chip">{m.legend_overridden()}</span>}
+        {hinted && (
+          <span className="j-chip">
+            {took && q.type !== "open"
+              ? m.detail_hint_paid({ cost: took })
+              : m.detail_hint()}
+          </span>
+        )}
       </div>
       <div className="r-q-text">
         <RichView doc={q.text as RichDoc} />
@@ -225,6 +238,9 @@ function QuestionResult(props: {
           <Input ref={field} aria-describedby={`r-of-${q.id}`} />
         </NumberField>
         <span id={`r-of-${q.id}`}>{m.of_total({ total: q.points })}</span>
+        {took && q.type === "open" && (
+          <span>{m.detail_hint_cost({ cost: took })}</span>
+        )}
         {overridden && (
           <Button
             className="t-btn r-reset"

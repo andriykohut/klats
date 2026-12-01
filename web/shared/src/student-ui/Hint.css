@@ -1,0 +1,102 @@
+.k-bulb {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* As tall as the type chip beside it, but outlined: a button, not a label. */
+.k-hint-open {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--k-px));
+  margin: 0;
+  padding: calc(5 * var(--k-px)) calc(14 * var(--k-px)) calc(5 * var(--k-px))
+    calc(10 * var(--k-px));
+  border: max(1px, calc(2 * var(--k-px))) solid var(--k-tile-border);
+  border-radius: 999px;
+  background: var(--k-paper);
+  color: var(--k-sel);
+  font-family: var(--k-font-text);
+  font-weight: 700;
+  font-size: max(12px, calc(14 * var(--k-px)));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.k-hint-open .k-bulb {
+  width: calc(20 * var(--k-px));
+  height: calc(20 * var(--k-px));
+}
+
+.k-hint-open:hover {
+  border-color: var(--k-sel);
+}
+
+.k-hint-open:focus-visible {
+  outline: 3px solid var(--k-focus);
+  outline-offset: 2px;
+}
+
+.k-hint-open:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--k-tile-border);
+  color: var(--k-muted);
+  cursor: default;
+}
+
+.k-hint-failed {
+  color: var(--k-muted);
+  font-weight: 700;
+  font-size: max(12px, calc(14 * var(--k-px)));
+}
+
+.k-hint {
+  box-sizing: border-box;
+  display: flex;
+  gap: calc(13 * var(--k-px));
+  max-width: calc(900 * var(--k-px));
+  margin-top: calc(18 * var(--k-px));
+  padding: calc(14 * var(--k-px)) calc(18 * var(--k-px));
+  border-radius: var(--k-radius-chip);
+  background: var(--k-soft);
+  color: var(--k-ink);
+  font-weight: 600;
+  font-size: max(15px, calc(19 * var(--k-px)));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.k-hint > .k-bulb {
+  width: calc(26 * var(--k-px));
+  height: calc(26 * var(--k-px));
+  color: var(--k-sel);
+}
+
+.k-hint-body {
+  min-width: 0;
+}
+
+.k-hint-label {
+  color: var(--k-sel);
+  font-weight: 800;
+  font-size: max(12px, calc(15 * var(--k-px)));
+}
+
+.k-hint :is(p, ul, ol) {
+  margin: 0;
+}
+
+.k-hint strong {
+  font-weight: 800;
+}
+
+.k-hint :is(ul, ol) {
+  padding-left: 1.2em;
+}
+
+/* A code block or a table keeps its edges against the panel's own colour. */
+.k-hint :is(.k-pre, .k-code, .k-table th) {
+  background: var(--k-paper);
+}

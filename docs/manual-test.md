@@ -98,7 +98,16 @@ Repeat each check in Chrome 109 and in Firefox 115 ESR.
     each and go through it here. When a Windows PC has the program the files
     were made in, open them there too.
     - *Expected:* each file opens. Its pictures show, and the click areas,
-      the order and the pairs are those of the original.
+      the order and the pairs are those of the original. A hint and a comment
+      of the original are the question's hint and explanation.
+15. **Hints and explanations.** Give three questions a hint that costs 0,5
+    and an explanation with a picture and a formula, choose «Оцінку, помилки
+    й пояснення» in the settings, and start the test. Open one hint on the
+    student PC and finish, then end the test.
+    - *Expected:* the hint asks before it opens, and the live view shows its
+      bulb. The finish screen says «Пояснення з’являться, коли вчитель
+      завершить тест», and they replace that line when the test ends. The
+      pictures and formulas show, and the list scrolls at 1024×768.
 
 ## 2. The Windows teacher app (Windows 10)
 

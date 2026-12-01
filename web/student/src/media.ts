@@ -30,6 +30,14 @@ setMediaResolver((name) => blobs.get(name) ?? `${apiBase()}/api/media/${name}`);
  */
 export function preloadMedia(test: StudentTest): void {
   releaseMedia();
+  moreMedia(test);
+}
+
+/**
+ * Starts fetching the files `test` shows that are not loaded yet, keeping the
+ * rest, such as once an opened hint brings more of them.
+ */
+export function moreMedia(test: StudentTest): void {
   names = mediaOf(test);
   retryMedia();
 }

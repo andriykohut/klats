@@ -25,7 +25,7 @@ func sample() (mtf.File, []mtftest.Entry) {
 		Themes:    []mtf.Theme{{ID: 0, Name: "Повторення"}, {ID: 4, Name: "Дроби", Ask: 2, AskOn: true}},
 		Questions: []mtf.Question{
 			{Type: 1, Text: mtftest.RTF("Скільки буде 1/2 + 1/4?"), Picture: "{A1}.bmp", Points: 1, Answers: []string{"3/4", "2/6"}, Keys: []uint32{1, 0}},
-			{Type: 2, Text: "{\\rtf1 b}", Points: 2, Hint: mtftest.RTF("підказка"), Comment: mtftest.RTF("коментар"), ThemeID: 4, Answers: []string{"a", "b"}, Keys: []uint32{1, 1}},
+			{Type: 2, Text: "{\\rtf1 b}", Points: 2, Hint: mtftest.RTF("підказка"), HintCost: 2, Comment: mtftest.RTF("коментар"), ThemeID: 4, Answers: []string{"a", "b"}, Keys: []uint32{1, 1}},
 			{Type: 3, Points: 3, ThemeID: 4, Answers: []string{"second", "first"}, Keys: []uint32{2, 1}},
 			{Type: 4, Points: 4, Answers: []string{"L1", "L2"}, Keys: []uint32{2, 1}, Right: []string{"R1", "R2", "R3"}},
 			{Type: 5, Points: 1, Answers: []string{"yes", "no"}, Keys: []uint32{1, 2}},

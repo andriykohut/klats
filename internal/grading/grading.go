@@ -16,9 +16,13 @@ const epsilon = 1e-9
 type Result struct {
 	Earned, Max float64
 	Grade       int
-	// Correct counts questions whose final points equal the question's points.
+	// Correct counts the correct questions, those Full holds.
 	Correct int
-	// PerQuestion holds the final points for every question, unanswered ones as 0.
+	// Full holds the id of every correct question: its answer got the question's
+	// full points, judged or set by the teacher, before the cost of its hint.
+	Full map[string]bool
+	// PerQuestion holds the final points for every question, after the cost of
+	// its hint and never below 0; unanswered ones have 0.
 	PerQuestion map[string]float64
 	// Verdicts holds the [Verdict.Items] of every question with an answered
 	// part, by question id. Teacher overrides do not change them.
@@ -26,8 +30,8 @@ type Result struct {
 	// Pending counts the written answers waiting for the teacher (see
 	// [IsPending]). They score 0 until the teacher sets their points.
 	Pending int
-	// Missed holds the indexes in the test's questions of those short of full
-	// points, ascending, leaving out the pending ones.
+	// Missed holds the indexes in the test's questions of those neither correct
+	// nor pending, ascending.
 	Missed []int
 }
 
@@ -72,9 +76,13 @@ func Judge(q testfmt.Question, a testfmt.Answer) Verdict {
 }
 
 // Total grades a whole test. answers maps question id to the student's answer;
-// overrides maps question id to teacher-set points that replace the judged ones.
-func Total(t testfmt.Test, answers map[string]testfmt.Answer, overrides map[string]float64) Result {
-	r := Result{PerQuestion: make(map[string]float64, len(t.Questions)), Verdicts: map[string]map[string]bool{}}
+// overrides maps question id to teacher-set points that replace the judged
+// ones; hints holds the ids of the questions whose hint the student opened. An
+// opened hint's cost comes off the judged points. Points the teacher set stand,
+// except those of a written answer: they are for the answer itself, so the cost
+// comes off them.
+func Total(t testfmt.Test, answers map[string]testfmt.Answer, overrides map[string]float64, hints map[string]bool) Result {
+	r := Result{Full: map[string]bool{}, PerQuestion: make(map[string]float64, len(t.Questions)), Verdicts: map[string]map[string]bool{}}
 	for i, q := range t.Questions {
 		v := Judge(q, answers[q.ID])
 		if len(v.Items) > 0 {
@@ -88,14 +96,18 @@ func Total(t testfmt.Test, answers map[string]testfmt.Answer, overrides map[stri
 		if pending {
 			r.Pending++
 		}
-		r.PerQuestion[q.ID] = pts
-		r.Earned += pts
-		r.Max += float64(q.Points)
 		if math.Abs(pts-float64(q.Points)) < epsilon {
 			r.Correct++
+			r.Full[q.ID] = true
 		} else if !pending {
 			r.Missed = append(r.Missed, i)
 		}
+		if hints[q.ID] && q.HasHint() && (!overridden || q.Type == "open") {
+			pts = max(0, pts-q.Hint.Cost)
+		}
+		r.PerQuestion[q.ID] = pts
+		r.Earned += pts
+		r.Max += float64(q.Points)
 	}
 	r.Grade = Grade(t.Settings.Scale, r.Earned, r.Max)
 	return r

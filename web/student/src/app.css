@@ -182,6 +182,80 @@ input {
   transform: none;
 }
 
+/* A question over the whole page, such as whether to open a hint. */
+.s-ask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(20 * var(--k-px));
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.s-ask[data-entering] {
+  animation: s-ask-in var(--k-dur-pop-in) var(--k-ease-out);
+}
+
+/*
+ * Fades, then stays over the sheet unseen: the second click of a double-click
+ * on a button must not land on the answer under it.
+ */
+.s-ask[data-exiting] {
+  animation: s-ask-out 0.45s ease-in forwards;
+}
+
+@keyframes s-ask-out {
+  35%,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes s-ask-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.s-ask-box {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(560 * var(--k-px));
+  padding: calc(34 * var(--k-px)) calc(38 * var(--k-px));
+  border-radius: var(--k-radius-sheet);
+  background: var(--k-paper);
+  box-shadow: var(--k-shadow-float);
+  color: var(--k-ink);
+}
+
+.s-ask-box > * {
+  outline: none;
+}
+
+.s-ask-title {
+  margin: 0;
+  font-family: var(--k-font-display);
+  font-weight: 700;
+  font-size: max(19px, calc(27 * var(--k-px)));
+  line-height: 1.2;
+}
+
+.s-ask-text {
+  margin: calc(12 * var(--k-px)) 0 calc(28 * var(--k-px));
+  color: var(--k-muted);
+  font-weight: 600;
+  font-size: max(16px, calc(20 * var(--k-px)));
+  line-height: 1.4;
+}
+
+.s-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(12 * var(--k-px));
+}
+
 .s-field {
   box-sizing: border-box;
   width: 100%;
@@ -627,6 +701,14 @@ input {
     transition-duration: 0.01ms !important;
     animation: none !important;
   }
+
+  .s-ask[data-entering] {
+    animation: none !important;
+  }
+
+  .s-ask[data-exiting] {
+    animation-timing-function: step-start !important;
+  }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: see above */
 
@@ -671,6 +753,11 @@ input {
     height: calc(48 * var(--k-px));
   }
 
+  .s-ask-box {
+    padding: calc(28 * var(--k-px)) calc(24 * var(--k-px));
+  }
+
+  .s-ask-actions > .s-btn,
   .s-actions > .s-btn,
   .s-foot > .s-btn {
     flex: 1 1 auto;

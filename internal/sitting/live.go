@@ -14,7 +14,6 @@ import (
 	"github.com/andriykohut/klats/internal/roster"
 	"github.com/andriykohut/klats/internal/store"
 	"github.com/andriykohut/klats/internal/store/db"
-	"github.com/andriykohut/klats/internal/testfmt"
 	"github.com/andriykohut/klats/internal/wire"
 )
 
@@ -57,7 +56,7 @@ func (e *Engine) Live() (wire.LiveSnapshot, error) {
 	}
 
 	out.Sitting = a.info()
-	out.Drawn = len(a.test.Settings.Draw) > 0
+	out.Drawn, out.HasHints = len(a.test.Settings.Draw) > 0, hasHints(a.test)
 	n := len(a.test.Questions)
 	pos := make(map[string]int, n) // question id → its place in the test
 	for i, question := range a.test.Questions {
@@ -76,7 +75,7 @@ func (e *Engine) Live() (wire.LiveSnapshot, error) {
 			continue
 		}
 		r := a.grade(p)
-		row := wire.LiveRow{ParticipantID: p.id, Name: p.name, DeviceToken: p.device, DeviceLabel: labels[p.device], Cells: make([]string, len(p.questions)), Status: p.state, Pending: r.Pending, WindowSwitches: p.switches}
+		row := wire.LiveRow{ParticipantID: p.id, Name: p.name, DeviceToken: p.device, DeviceLabel: labels[p.device], Cells: make([]string, len(p.questions)), Hints: []int{}, Status: p.state, Pending: r.Pending, WindowSwitches: p.switches}
 		cell := func(j int) int { return pos[p.questions[j].ID] } // the index in Cells of the participant's j-th question
 		if out.Drawn {
 			for _, question := range p.questions {
@@ -88,6 +87,9 @@ func (e *Engine) Live() (wire.LiveSnapshot, error) {
 		for j, question := range p.questions {
 			i, c := pos[question.ID], cell(j)
 			row.Cells[c] = cellEmpty
+			if p.hints[question.ID] {
+				row.Hints = append(row.Hints, c)
+			}
 			ans := p.answers[question.ID]
 			if ans.IsEmpty() {
 				continue
@@ -99,11 +101,12 @@ func (e *Engine) Live() (wire.LiveSnapshot, error) {
 			}
 			answered[i]++
 			row.Cells[c] = cellWrong
-			if fullPoints(question, r.PerQuestion[question.ID]) {
+			if r.Full[question.ID] {
 				full[i]++
 				row.Cells[c] = cellCorrect
 			}
 		}
+		slices.Sort(row.Hints)
 		if p.state == stateWriting && last+1 < len(p.questions) {
 			row.Cells[cell(last+1)] = cellCurrent
 		}
@@ -216,12 +219,6 @@ func (e *Engine) End() error {
 		}
 	}
 	return nil
-}
-
-// fullPoints reports whether pts are the question's full points, allowing for
-// float error in partial scores.
-func fullPoints(q testfmt.Question, pts float64) bool {
-	return math.Abs(pts-float64(q.Points)) < 1e-9
 }
 
 // byName sorts rows into Ukrainian order of their names, keeping the order of

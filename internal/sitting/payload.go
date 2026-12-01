@@ -26,7 +26,8 @@ const moveSeqStride = 1_000_000
 // ordering, grouping, word bank and label questions, and the right-hand
 // targets of a matching question; an ordering question is never sent in its
 // correct order; a highlight question's body comes as word nodes without
-// target marks, see [testfmt.Question.Words]), the answers
+// target marks, see [testfmt.Question.Words]; explanations are left out, and so
+// is a hint the participant has not opened, see [wire.StudentHint]), the answers
 // stored for the device's participant, that participant's id, its seq base
 // (moves × 1,000,000) and the device's status. It returns [ErrKicked] if the
 // teacher sent the device back to the name picker and [ErrNotJoined] unless
@@ -51,7 +52,7 @@ func (e *Engine) Resume(device string) (wire.TestResponse, error) {
 		return wire.TestResponse{}, err
 	}
 	res := wire.TestResponse{
-		ParticipantID: p.id, Test: studentTest(e.cur.test, p.questions, device), SeqBase: p.moves * moveSeqStride, Status: e.status(device),
+		ParticipantID: p.id, Test: studentTest(e.cur.test, p.questions, p.hints, device), SeqBase: p.moves * moveSeqStride, Status: e.status(device),
 	}
 	e.mu.Unlock()
 
@@ -70,8 +71,9 @@ func (e *Engine) Resume(device string) (wire.TestResponse, error) {
 	return res, nil
 }
 
-// studentTest returns the questions qs of the test t as the device gets them.
-func studentTest(t testfmt.Test, qs []testfmt.Question, device string) wire.StudentTest {
+// studentTest returns the questions qs of the test t as the device gets them,
+// hints holding the ids of those whose hint the participant opened.
+func studentTest(t testfmt.Test, qs []testfmt.Question, hints map[string]bool, device string) wire.StudentTest {
 	out := wire.StudentTest{Title: t.Title, Palette: t.Palette, Navigation: t.Settings.Navigation, Questions: make([]wire.StudentQuestion, len(qs))}
 	for i, q := range qs {
 		opts := make([]wire.StudentOption, len(q.Options))
@@ -100,6 +102,12 @@ func studentTest(t testfmt.Test, qs []testfmt.Question, device string) wire.Stud
 		case "highlight":
 			words, _ := q.Words()
 			sq.Body, _ = json.Marshal(words) // a rich.Doc holds nothing that fails to marshal
+		}
+		if q.HasHint() {
+			sq.Hint = &wire.StudentHint{Paid: q.Hint.Cost > 0}
+			if hints[q.ID] {
+				sq.Hint.Content = q.Hint.Content
+			}
 		}
 		out.Questions[i] = sq
 	}

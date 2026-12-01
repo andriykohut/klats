@@ -70,6 +70,28 @@ test("toStudent sends a highlight body as words with no target mark, and leaves 
   expect(JSON.stringify(open)).not.toMatch(/rubric|Критерії/);
 });
 
+test("toStudent says whether a question has a hint and whether it costs, not what it or the explanation says", () => {
+  const hinted = (cost: number, content: object = doc("Підказка")) =>
+    toStudent({
+      ...base,
+      hint: { content, cost },
+      explanation: doc("Пояснення"),
+    });
+  expect(hinted(0.5).hint).toEqual({ paid: true });
+  expect(hinted(0).hint).toEqual({ paid: false });
+  expect(JSON.stringify(hinted(0.5))).not.toMatch(/Підказка|Пояснення/);
+
+  const paragraph = (...content: object[]) => ({
+    type: "doc",
+    content: [{ type: "paragraph", content }],
+  });
+  expect(hinted(1, paragraph()).hint).toBeUndefined();
+  expect(hinted(1, doc("  ")).hint).toBeUndefined();
+  const math = { type: "math", attrs: { latex: "x" } };
+  expect(hinted(1, paragraph(math)).hint).toEqual({ paid: true });
+  expect(toStudent(base).hint).toBeUndefined();
+});
+
 test("toStudent keeps a gaps question's body and the texts of a list gap's choices, not its key", () => {
   const body = {
     type: "doc",

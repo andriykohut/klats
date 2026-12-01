@@ -217,6 +217,12 @@ const types = (Object.keys(t.types.list) as QuestionType[]).map((type) => {
     }
   }
 
+  @media (min-width: 761px) {
+    .more .cards {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
   /* On a phone the types swipe sideways, the next one peeking in. */
   @media (max-width: 620px) {
     ul {

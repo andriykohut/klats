@@ -1,5 +1,4 @@
-import type { StudentTest } from "../generated/wire";
-import { fieldsOf, walkNodes } from "../rich/walk";
+import { type Field, walkNodes } from "../rich/walk";
 
 /*
  * Formulas are drawn by KaTeX, which the student app loads only for a test
@@ -43,13 +42,10 @@ export const KATEX_OPTIONS = {
   maxExpand: 200,
 } as const;
 
-/**
- * Reports whether any rich text of `test` holds a formula: a question's text
- * and body, its options and its targets.
- */
-export function hasMath(test: StudentTest): boolean {
+/** Reports whether any of `fields` holds a formula. */
+export function hasMath(fields: Field[]): boolean {
   let found = false;
-  for (const f of fieldsOf(test)) {
+  for (const f of fields) {
     walkNodes(f.content, (n) => {
       found ||= n.type === "math";
     });

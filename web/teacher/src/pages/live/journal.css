@@ -125,14 +125,25 @@
   overflow: visible;
 }
 
+/* A number wider than its column spills over both neighbours, whose heads are blank. */
+.j-table th[data-numbered] {
+  z-index: 3;
+}
+
+.j-num {
+  display: block;
+  margin: 0 -10px;
+}
+
 .j-table[data-compact] .j-q {
   padding: 0 12px 0 6px;
   text-align: left;
 }
 
+/* 8px apart, and closer where a long test leaves a column less than 20px. */
 .j-cell {
   display: block;
-  width: calc(100% - 6px);
+  width: max(calc(100% - 6px), min(100%, 12px));
   max-width: 24px;
   height: 14px;
   margin: 0 auto;
@@ -293,6 +304,26 @@ button.j-cell[data-focus-visible] {
 
 .j-menu-btn .t-icon {
   stroke-width: 3.4;
+}
+
+/* An opened hint: a bulb, in the colour of the cell's text. */
+.j-cell[data-hint] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.j-cell[data-hint] .t-icon {
+  width: min(12px, 100%);
+  height: 12px;
+  flex: none;
+  stroke-width: 2.6;
+  fill: currentColor;
+}
+
+/* Over the outline, which leaves a narrow cell no room. */
+.j-cell[data-hint][data-state="current"] .t-icon {
+  width: min(12px, calc(100% + 3px));
 }
 
 .j-table tfoot td {

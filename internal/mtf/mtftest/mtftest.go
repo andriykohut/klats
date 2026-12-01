@@ -255,7 +255,7 @@ func (w *writer) question(q mtf.Question) {
 	w.u32(0)
 	w.str("")
 	w.str(q.Hint)
-	w.u32(0) // hint penalty
+	w.u32(uint32(q.HintCost))
 	w.str(q.Comment)
 	w.u32(q.ThemeID)
 	w.u8(1)

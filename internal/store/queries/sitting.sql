@@ -125,6 +125,14 @@ ON CONFLICT (assignment_id, participant_id, question_id) DO UPDATE SET points = 
 -- name: DeleteOverride :exec
 DELETE FROM overrides WHERE assignment_id = ? AND participant_id = ? AND question_id = ?;
 
+-- name: InsertHint :exec
+INSERT INTO hints (participant_id, question_id, opened_at) VALUES (?, ?, ?)
+ON CONFLICT DO NOTHING;
+
+-- name: ListHints :many
+SELECT h.* FROM hints h JOIN participants p ON p.id = h.participant_id
+WHERE p.sitting_id = ?;
+
 -- name: SetExportStale :exec
 UPDATE assignments SET export_stale = 1, results_rev = results_rev + 1 WHERE id = ?;
 

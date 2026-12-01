@@ -54,6 +54,7 @@ func TestDecodeSettingsKeepsValues(t *testing.T) {
 		Draw:             []DrawLine{{Count: 7}, {Tag: "Мережі", Count: 2}},
 		Scale:            Scale{Kind: ScalePass, Thresholds: []int{10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100}, Pass: 75},
 		Reveal:           RevealMistakes,
+		Explain:          ExplainFinish,
 		Navigation:       NavForward,
 	}
 	raw, err := json.Marshal(Test{ID: "t1", Version: 1, Title: "T", Questions: []Question{}, Settings: want})

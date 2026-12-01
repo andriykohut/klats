@@ -219,7 +219,11 @@ test("hotspot, labels, highlight and a written answer, with the pending finish",
     .locator("img");
   await clickAt(otherImg, 0.31);
   await other.getByRole("button", { name: m.test_next() }).click();
-  for (let i = 0; i < 3; i++) {
+  for (const number of ["2", "3", "4"]) {
+    // A click on the sheet that is leaving does nothing.
+    await expect(
+      other.locator(".k-num").getByText(number, { exact: true }),
+    ).toBeVisible();
     await other.getByRole("button", { name: m.test_skip() }).click();
   }
   await other.getByRole("button", { name: m.review_finish() }).click();

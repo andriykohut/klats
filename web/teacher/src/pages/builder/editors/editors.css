@@ -524,3 +524,38 @@
 .b-rubric textarea {
   resize: vertical;
 }
+
+/* The heading of a hint or an explanation, which leaves room for its field's toolbar. */
+.b-extra {
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.b-extra em {
+  flex: 1;
+  min-width: 0;
+}
+
+.b-extra:hover .b-opt-del {
+  opacity: 1;
+}
+
+.b-extra .b-pts span {
+  min-width: 40px;
+  color: var(--k-ink);
+}
+
+.b-extra + .b-rich :is(.b-rich-input, .b-rich-ph) {
+  font-size: 17px;
+}
+
+.b-extra-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.b-extra-add .t-btn.b-add-opt {
+  width: auto;
+}

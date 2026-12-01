@@ -44,7 +44,6 @@ type TestDoc struct {
 //   - "area_reshaped": a click area that was not a rectangle became its
 //     bounding box;
 //   - "order_extra_dropped": Count items outside the order were removed;
-//   - "hint_dropped": the hint or the explanation was not carried over;
 //   - "text_cut": an overlong text was shortened.
 type OpenNote struct {
 	QuestionID string `json:"questionId,omitempty"`

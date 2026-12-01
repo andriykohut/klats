@@ -1,12 +1,13 @@
 import type { Question } from "@klats/shared/generated/testfmt.ts";
 import type { StudentQuestion } from "@klats/shared/generated/wire.ts";
 import type { RichDoc } from "@klats/shared/rich/RichView.tsx";
+import { walkNodes } from "@klats/shared/rich/walk.ts";
 import { tokenize } from "./words";
 
 /**
  * Returns `q` as a student's device receives it, for the builder's preview:
- * the same fields the server sends, none of the key, and the options and
- * targets in the teacher's order.
+ * the same fields the server sends, none of the key, the hint closed, and the
+ * options and targets in the teacher's order.
  */
 export function toStudent(q: Question): StudentQuestion {
   return {
@@ -32,5 +33,20 @@ export function toStudent(q: Question): StudentQuestion {
       choices: g.choices?.map(({ id, text }) => ({ id, text })),
     })),
     image: q.image,
+    hint:
+      q.hint && !isEmpty(q.hint.content)
+        ? { paid: q.hint.cost > 0 }
+        : undefined,
   };
+}
+
+/** Reports whether `doc` has nothing to see or hear, as Go's `rich.Doc.IsEmpty` does. */
+function isEmpty(doc: unknown): boolean {
+  let empty = true;
+  walkNodes(doc, (n) => {
+    if (n.text?.trim() || ["image", "audio", "math"].includes(n.type ?? "")) {
+      empty = false;
+    }
+  });
+  return empty;
 }

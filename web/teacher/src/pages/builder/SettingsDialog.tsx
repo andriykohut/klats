@@ -82,7 +82,7 @@ function Toggle(props: {
  *
  * A setting a choice hides keeps its value, so a teacher who switches back
  * finds it: the minutes of a time limit, the grade table and pass mark of a
- * scale. Only turning off the random draw resets it, to no lines. Each row of
+ * scale, when explanations show. Only turning off the random draw resets it, to no lines. Each row of
  * the 12-point table stays between its neighbours, from 1 up to 100.
  */
 export function SettingsDialog(props: {
@@ -204,10 +204,22 @@ export function SettingsDialog(props: {
                       options={[
                         ["grade", m.settings_reveal_grade],
                         ["mistakes", m.settings_reveal_mistakes],
+                        ["explanations", m.settings_reveal_explanations],
                         ["nothing", m.settings_reveal_nothing],
                       ]}
                       onChange={(reveal) => set({ reveal })}
                     />
+                    {s.reveal === "explanations" && (
+                      <Choices
+                        label={m.settings_explain()}
+                        value={s.explain}
+                        options={[
+                          ["end", m.settings_explain_end],
+                          ["finish", m.settings_explain_finish],
+                        ]}
+                        onChange={(explain) => set({ explain })}
+                      />
+                    )}
                     <Choices
                       label={m.settings_nav()}
                       value={s.navigation}

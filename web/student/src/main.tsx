@@ -19,6 +19,7 @@ import {
   getState,
   go,
   joined,
+  openHint,
   picked,
   refreshNames,
   rejoin,
@@ -99,6 +100,7 @@ function App() {
               index={s.index}
               answers={s.answers}
               onAnswer={answer}
+              onHint={openHint}
               onGo={go}
               onReview={() => show({ name: "review" })}
               readOnly={s.timeUp}

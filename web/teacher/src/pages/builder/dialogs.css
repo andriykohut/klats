@@ -210,6 +210,14 @@
   gap: 4px;
 }
 
+.b-found-extra {
+  margin: 2px 0 0;
+  color: var(--k-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-style: italic;
+}
+
 .b-paste-found ul li[data-correct] {
   color: var(--k-sel-dark);
   font-weight: 800;

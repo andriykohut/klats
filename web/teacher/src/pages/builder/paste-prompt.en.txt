@@ -9,15 +9,18 @@ How to write questions:
 - "~ " is an extra option that nothing belongs to.
 - In "Gaps in text", "Words into text" and "Highlight words" questions, the first line is the task and the text follows below it. Write each answer in square brackets in its place. In a gap, separate accepted spellings with |, and if the student picks from a list, star the right entry.
 - If needed, add the lines "Points: 2" (1 to 12) and "Tags: topic, subtopic" after the answers. Both apply to their own question only.
+- If the request asks for hints or explanations, add the line "Hint: …" or "Explanation: …" after the answers. Add neither unless asked.
+- A hint points the student in the right direction but does not give the answer. Not every question needs one: write it where a student may get stuck, or where the request asks for it. "Hint: …" costs the student 0.5 points, "Hint (1): …" 1 point, and "Hint (0): …" nothing.
+- The student reads the explanation after the test: say in a sentence or two why the answer is what it is.
 - Do not write questions that need a picture.
 
 Formatting, where it helps the students:
-- **bold**, _italic_, `code`, subscript H~2~O and superscript x^2^, in questions, choices and gapped text.
+- **bold**, _italic_, `code`, subscript H~2~O and superscript x^2^, in questions, choices, gapped text, hints and explanations.
 - Write formulas in LaTeX between dollar signs: $\frac{1}{2}$.
 - A question's text can hold a table: each row between bars |, with |---|---| under the header row.
 - Write program code in a question's text between the lines ~~~python and ~~~. The language can be python, cpp, pascal, javascript, html or css. Do not put code between ```: that would end the whole block.
 - Do not format text in square brackets, after "=" or in "Tags" lines.
-- Do not make lists in a question's text: lines starting with "1." or "- " mean something else here.
+- Do not make lists in a question's text, a hint or an explanation: lines starting with "1." or "- " mean something else here.
 - A blank line in a question's text starts a new paragraph.
 - To keep * _ ~ ^ $ [ ] as plain signs, put a backslash before them: \*.
 
