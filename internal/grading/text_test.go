@@ -47,7 +47,7 @@ func TestOpenIsPending(t *testing.T) {
 	test := testfmt.Test{Questions: []testfmt.Question{open, single}}
 	answers := map[string]testfmt.Answer{"q1": {Text: "Тому що…"}, "q2": {Items: []string{"a"}}}
 
-	r := Total(test, answers, nil)
+	r := Total(test, answers, nil, nil)
 	if r.Pending != 1 || r.PerQuestion["q1"] != 0 || r.Earned != 1 {
 		t.Errorf("answered, no override: %+v", r)
 	}
@@ -55,16 +55,16 @@ func TestOpenIsPending(t *testing.T) {
 		t.Errorf("a written answer has a verdict: %v", r.Verdicts)
 	}
 
-	r = Total(test, answers, map[string]float64{"q1": 2})
+	r = Total(test, answers, map[string]float64{"q1": 2}, nil)
 	if r.Pending != 0 || r.Earned != 3 {
 		t.Errorf("override 2: %+v", r)
 	}
-	if r := Total(test, answers, map[string]float64{"q1": 0}); r.Pending != 0 {
+	if r := Total(test, answers, map[string]float64{"q1": 0}, nil); r.Pending != 0 {
 		t.Errorf("an override of 0 grades the answer: %+v", r)
 	}
 
 	for _, a := range []testfmt.Answer{{Text: "  \n"}, {}} {
-		r = Total(test, map[string]testfmt.Answer{"q1": a}, nil)
+		r = Total(test, map[string]testfmt.Answer{"q1": a}, nil, nil)
 		if r.Pending != 0 || r.PerQuestion["q1"] != 0 {
 			t.Errorf("blank answer %q: %+v", a.Text, r)
 		}

@@ -14,7 +14,6 @@ import (
 	"github.com/andriykohut/klats/internal/roster"
 	"github.com/andriykohut/klats/internal/store"
 	"github.com/andriykohut/klats/internal/store/db"
-	"github.com/andriykohut/klats/internal/testfmt"
 	"github.com/andriykohut/klats/internal/wire"
 )
 
@@ -99,7 +98,7 @@ func (e *Engine) Live() (wire.LiveSnapshot, error) {
 			}
 			answered[i]++
 			row.Cells[c] = cellWrong
-			if fullPoints(question, r.PerQuestion[question.ID]) {
+			if r.Full[question.ID] {
 				full[i]++
 				row.Cells[c] = cellCorrect
 			}
@@ -216,12 +215,6 @@ func (e *Engine) End() error {
 		}
 	}
 	return nil
-}
-
-// fullPoints reports whether pts are the question's full points, allowing for
-// float error in partial scores.
-func fullPoints(q testfmt.Question, pts float64) bool {
-	return math.Abs(pts-float64(q.Points)) < 1e-9
 }
 
 // byName sorts rows into Ukrainian order of their names, keeping the order of

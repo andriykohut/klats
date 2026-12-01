@@ -65,7 +65,7 @@ func (e *Engine) Results(assignmentID string) (wire.AssignmentResults, error) {
 					continue
 				}
 				row.Points[i] = r.PerQuestion[question.ID]
-				if fullPoints(question, row.Points[i]) {
+				if r.Full[question.ID] {
 					full[i]++
 				}
 				ans := p.answers[question.ID]

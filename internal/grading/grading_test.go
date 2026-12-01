@@ -65,7 +65,7 @@ func TestTotal(t *testing.T) {
 	q2.Points, q3.Points = 2, 2
 	test := testfmt.Test{Settings: testfmt.DefaultSettings(), Questions: []testfmt.Question{q1, q2, q3}}
 
-	r := Total(test, map[string]testfmt.Answer{"q1": {Items: []string{"a"}}, "q2": {Items: []string{"b"}}}, map[string]float64{"q2": 0.5, "q3": 2})
+	r := Total(test, map[string]testfmt.Answer{"q1": {Items: []string{"a"}}, "q2": {Items: []string{"b"}}}, map[string]float64{"q2": 0.5, "q3": 2}, nil)
 
 	near(t, r.Earned, 3.5)
 	near(t, r.Max, 5)
@@ -81,7 +81,7 @@ func TestTotal(t *testing.T) {
 	unanswered := q("single", false, "a")
 	unanswered.ID = "q2"
 	test.Questions = []testfmt.Question{q1, unanswered}
-	r = Total(test, map[string]testfmt.Answer{"q1": {Items: []string{"a"}}}, nil)
+	r = Total(test, map[string]testfmt.Answer{"q1": {Items: []string{"a"}}}, nil, nil)
 	if v, ok := r.PerQuestion["q2"]; !ok || v != 0 || r.Correct != 1 || r.Grade != 6 {
 		t.Fatalf("unanswered q2 without an override: %+v", r)
 	}
