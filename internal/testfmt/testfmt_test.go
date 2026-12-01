@@ -110,7 +110,7 @@ func TestDecodeRejects(t *testing.T) {
 }
 
 func TestDecodeRejectsNewerVersion(t *testing.T) {
-	raw := bytes.Replace(testJSON("teal", "single", 1, false, "Q", opt{"a", true}, opt{"b", false}), []byte(`"version":1`), []byte(`"version":2`), 1)
+	raw := bytes.Replace(testJSON("teal", "single", 1, false, "Q", opt{"a", true}, opt{"b", false}), []byte(`"version":1`), []byte(`"version":3`), 1)
 	if _, err := Decode(raw); !errors.Is(err, ErrTooNew) {
 		t.Fatalf("err = %v, want ErrTooNew", err)
 	}

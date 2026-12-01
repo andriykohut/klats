@@ -332,7 +332,7 @@ func TestTestOfNewerVersion(t *testing.T) {
 	v := setup(t, false)
 	id := v.saveTest(t, goodTest(""))
 	newer := goodTest(id)
-	newer.Version = 2
+	newer.Version = 3
 	wantError(t, v.do("PUT", "/api/tests/"+id, newer), 422, "test_too_new")
 
 	// One stored by a newer program, as an import might bring.
@@ -1239,7 +1239,7 @@ func TestImportDamaged(t *testing.T) {
 		t.Fatal(err)
 	}
 	newer := goodTest("")
-	newer.Version = 2
+	newer.Version = 3
 	if err := json.NewEncoder(f).Encode(newer); err != nil {
 		t.Fatal(err)
 	}

@@ -481,7 +481,7 @@ func TestPrepareTooNew(t *testing.T) {
 		cause error
 	}{
 		"newer schema":      {dbFile(t, `INSERT INTO goose_db_version (version_id, is_applied) VALUES (99, 1)`), store.ErrSchemaTooNew},
-		"newer test format": {dbFile(t, insertTest(testDoc(2))), testfmt.ErrTooNew},
+		"newer test format": {dbFile(t, insertTest(testDoc(3))), testfmt.ErrTooNew},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newFolder(t)

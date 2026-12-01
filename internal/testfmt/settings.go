@@ -19,10 +19,13 @@ type Settings struct {
 	// questions carrying its Tag (any question for an empty Tag) that no
 	// earlier line picked, or fewer when they run out. Empty means everyone
 	// gets every question.
-	Draw       []DrawLine `json:"draw,omitempty"`
-	Scale      Scale      `json:"scale"`
-	Reveal     string     `json:"reveal"`
-	Navigation string     `json:"navigation"`
+	Draw   []DrawLine `json:"draw,omitempty"`
+	Scale  Scale      `json:"scale"`
+	Reveal string     `json:"reveal"`
+	// Explain says when a student sees the explanations under
+	// [RevealExplanations]. It is kept whatever Reveal is.
+	Explain    string `json:"explain"`
+	Navigation string `json:"navigation"`
 }
 
 // DrawLine is one line of [Settings.Draw]: Count questions, 1-1000, from those
@@ -49,8 +52,8 @@ type Scale struct {
 	Pass       int    `json:"pass"`
 }
 
-// Values of [TimeLimit.Mode], [Scale.Kind], [Settings.Reveal] and
-// [Settings.Navigation].
+// Values of [TimeLimit.Mode], [Scale.Kind], [Settings.Reveal],
+// [Settings.Explain] and [Settings.Navigation].
 const (
 	TimeNone    = "none"
 	TimeStudent = "student"
@@ -60,9 +63,15 @@ const (
 	ScalePercent  = "percent"
 	ScalePass     = "pass"
 
-	RevealGrade    = "grade"
-	RevealMistakes = "mistakes"
-	RevealNothing  = "nothing"
+	RevealGrade        = "grade"
+	RevealMistakes     = "mistakes"
+	RevealExplanations = "explanations"
+	RevealNothing      = "nothing"
+
+	// ExplainEnd waits for the teacher to end the test and ExplainFinish for
+	// the student to finish it.
+	ExplainEnd    = "end"
+	ExplainFinish = "finish"
 
 	NavFree    = "free"
 	NavForward = "forward"
@@ -88,6 +97,7 @@ func DefaultSettings() Settings {
 		TimeLimit:  TimeLimit{Mode: TimeNone},
 		Scale:      Scale{Kind: ScalePoints12, Thresholds: slices.Clone(DefaultThresholds), Pass: DefaultPass},
 		Reveal:     RevealGrade,
+		Explain:    ExplainEnd,
 		Navigation: NavFree,
 	}
 }
@@ -111,6 +121,9 @@ func (s *Settings) decode() error {
 	if s.Reveal == "" {
 		s.Reveal = def.Reveal
 	}
+	if s.Explain == "" {
+		s.Explain = def.Explain
+	}
 	if s.Navigation == "" {
 		s.Navigation = def.Navigation
 	}
@@ -133,8 +146,11 @@ func (s *Settings) decode() error {
 	if s.Scale.Pass < 1 || s.Scale.Pass > 100 {
 		return fmt.Errorf("pass mark %d outside 1-100", s.Scale.Pass)
 	}
-	if !slices.Contains([]string{RevealGrade, RevealMistakes, RevealNothing}, s.Reveal) {
+	if !slices.Contains([]string{RevealGrade, RevealMistakes, RevealExplanations, RevealNothing}, s.Reveal) {
 		return fmt.Errorf("unknown reveal %q", s.Reveal)
+	}
+	if !slices.Contains([]string{ExplainEnd, ExplainFinish}, s.Explain) {
+		return fmt.Errorf("unknown explain %q", s.Explain)
 	}
 	if !slices.Contains([]string{NavFree, NavForward}, s.Navigation) {
 		return fmt.Errorf("unknown navigation %q", s.Navigation)

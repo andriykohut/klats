@@ -372,7 +372,7 @@ func TestReadRejectsWrongExtension(t *testing.T) {
 func TestReadTooNew(t *testing.T) {
 	png, name := file(pngHead, "a", "png")
 	ms, dir := store(t)
-	_, err := read(zipOf(t, entry{"test.json", testJSON(2, name)}, entry{"media/" + name, png}), ms)
+	_, err := read(zipOf(t, entry{"test.json", testJSON(3, name)}, entry{"media/" + name, png}), ms)
 	if !errors.Is(err, testfmt.ErrTooNew) || errors.Is(err, ErrDamaged) {
 		t.Errorf("Read = %v, want ErrTooNew", err)
 	}
