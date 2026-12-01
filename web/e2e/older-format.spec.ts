@@ -107,7 +107,7 @@ test("a long report scrolls its notes, keeping the title and buttons in view", a
 }) => {
   const page = await klats.teacher("/");
   await openFile(page, MANY);
-  const title = m.tests_opened({ title: "Багато підказок" });
+  const title = m.tests_opened({ title: "Багато зауваг" });
   const report = page.getByRole("alertdialog", { name: title });
   const heading = report.getByRole("heading", { name: title });
   const open = report.getByRole("button", { name: m.open_report_open() });
@@ -118,7 +118,10 @@ test("a long report scrolls its notes, keeping the title and buttons in view", a
 
   const last = links.last();
   await expect(last).toHaveText(
-    m.open_report_question({ number: 30, note: m.note_hint_dropped() }),
+    m.open_report_question({
+      number: 30,
+      note: m.note_order_extra_dropped({ count: 1 }),
+    }),
   );
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });

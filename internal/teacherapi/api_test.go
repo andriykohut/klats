@@ -1280,12 +1280,13 @@ func TestImportTooLarge(t *testing.T) {
 }
 
 // olderFile returns a two-question test titled "Дроби" in the older format,
-// whose first question has a hint and shows a picture.
+// whose first question has a hint and shows a picture and whose second has an
+// item outside its order.
 func olderFile() []byte {
 	return mtftest.Encode(mtf.File{Title: "Дроби", Questions: []mtf.Question{
-		{Type: 1, Points: 1, Text: mtftest.RTF("Скільки?"), Picture: "{A}.bmp", Hint: mtftest.RTF("підказка"),
+		{Type: 1, Points: 1, Text: mtftest.RTF("Скільки?"), Picture: "{A}.bmp", Hint: mtftest.RTF("підказка"), HintCost: 1,
 			Answers: []string{mtftest.RTF("так"), mtftest.RTF("ні")}, Keys: []uint32{1, 0}},
-		{Type: 6, Points: 1, Text: mtftest.RTF("2 + 2 = ?"), Lo: 4, Hi: 4},
+		{Type: 3, Points: 1, Text: mtftest.RTF("Упорядкуйте"), Answers: []string{mtftest.RTF("1"), mtftest.RTF("2"), mtftest.RTF("х")}, Keys: []uint32{1, 2, 0}},
 	}}, mtftest.Entry{Key: "{A}.bmp", Data: mtftest.BMP(4, 3)})
 }
 
@@ -1297,7 +1298,10 @@ func TestImportOlderFormat(t *testing.T) {
 	if got.Test.Title != "Дроби" || len(got.Test.Questions) != 2 {
 		t.Errorf("title %q, %d questions", got.Test.Title, len(got.Test.Questions))
 	}
-	if want := []wire.OpenNote{{QuestionID: "q1", Code: "hint_dropped"}}; !reflect.DeepEqual(got.Notes, want) {
+	if h := got.Test.Questions[0].Hint; h == nil || h.Cost != 1 {
+		t.Errorf("hint = %+v, want one for 1 point", h)
+	}
+	if want := []wire.OpenNote{{QuestionID: "q2", Code: "order_extra_dropped", Count: 1}}; !reflect.DeepEqual(got.Notes, want) {
 		t.Errorf("notes = %+v, want %+v", got.Notes, want)
 	}
 	if n := v.testCount(t); n != 1 {

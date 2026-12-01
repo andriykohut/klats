@@ -232,7 +232,6 @@
   "note_image_lost": "a picture couldn’t be carried over",
   "note_area_reshaped": "a click area became a rectangle",
   "note_order_extra_dropped": "items outside the order removed: {count}",
-  "note_hint_dropped": "the hint and explanation weren’t carried over",
   "note_text_cut": "an overlong text was shortened",
   "classes_new": "New class",
   "classes_students": [

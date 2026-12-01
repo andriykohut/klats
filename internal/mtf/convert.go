@@ -23,6 +23,7 @@ const (
 	maxDrawLines = 100
 	maxDrawCount = 1000
 	maxPoints    = 12
+	maxHintCost  = 12
 	maxMinutes   = 300
 	// maxThemeName is the runes of a theme name a tag keeps, leaving room
 	// for a " (n)" suffix within the 200 of a tag.
@@ -45,8 +46,8 @@ type converter struct {
 	cut      bool // text dropped
 }
 
-// convert returns f as a test with default settings and an empty ID, and its
-// notes, in question order. pictures holds the media table pictures stored, by
+// convert returns f as a test with default settings, apart from those [Open]
+// names, and an empty ID, and its notes, in question order. pictures holds the media table pictures stored, by
 // key; a question whose key is missing from it loses its picture. The error is
 // a store failure, or wraps [ErrDamaged] for a number question whose bounds are
 // not finite.
@@ -66,6 +67,9 @@ func convert(f File, ms *media.Store, pictures map[string]testfmt.Image) (testfm
 		}
 		if tag, ok := tags[src.ThemeID]; ok {
 			q.Tags = []string{tag}
+		}
+		if q.HasExplanation() {
+			t.Settings.Reveal = testfmt.RevealExplanations
 		}
 		t.Questions = append(t.Questions, q)
 		notes = append(notes, qn...)
@@ -189,6 +193,16 @@ func (c *converter) question(id string, src Question) (testfmt.Question, []wire.
 		}
 	}
 	q.Text = docJSON(text...)
+	hint, err := c.extra(src.Hint)
+	if err != nil {
+		return testfmt.Question{}, nil, err
+	}
+	if hint != nil {
+		q.Hint = &testfmt.Hint{Content: hint, Cost: float64(min(src.HintCost, maxHintCost))}
+	}
+	if q.Explanation, err = c.extra(src.Comment); err != nil {
+		return testfmt.Question{}, nil, err
+	}
 
 	var notes []wire.OpenNote
 	note := func(on bool, code string, count int) {
@@ -199,7 +213,6 @@ func (c *converter) question(id string, src Question) (testfmt.Question, []wire.
 	note(c.lost > 0, "image_lost", c.lost)
 	note(reshaped, "area_reshaped", 0)
 	note(extra > 0, "order_extra_dropped", extra)
-	note(src.Hint != "" || src.Comment != "", "hint_dropped", 0)
 	note(c.cut, "text_cut", 0)
 	return q, notes, nil
 }
@@ -340,6 +353,16 @@ func (c *converter) blocks(src string) ([]rich.Node, error) {
 		}
 	}
 	return out, nil
+}
+
+// extra returns the RTF document src as a hint or an explanation, or nil when
+// nothing is left to read in it.
+func (c *converter) extra(src string) (json.RawMessage, error) {
+	blocks, err := c.blocks(src)
+	if err != nil || (rich.Doc{Content: blocks}).IsEmpty() {
+		return nil, err
+	}
+	return docJSON(blocks...), nil
 }
 
 // inline returns the RTF document src as option or target content, its

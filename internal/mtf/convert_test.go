@@ -391,17 +391,69 @@ func wantThemes(t *testing.T, got testfmt.Test, tags [][]string, draw []testfmt.
 
 func TestOpenNotes(t *testing.T) {
 	got, notes := open(t, mtf.File{Questions: []mtf.Question{
-		{Type: 6, Points: 0, Hint: mtftest.RTF("підказка")},
-		{Type: 6, Points: 15, Comment: mtftest.RTF("пояснення")},
+		{Type: 6, Points: 0},
+		{Type: 6, Points: 15},
 		{Type: 6, Points: 1, Text: mtftest.RTF(strings.Repeat("я", 25000))},
 	}})
-	wantNotes(t, notes,
-		wire.OpenNote{QuestionID: "q1", Code: "hint_dropped"},
-		wire.OpenNote{QuestionID: "q2", Code: "hint_dropped"},
-		wire.OpenNote{QuestionID: "q3", Code: "text_cut"})
+	wantNotes(t, notes, wire.OpenNote{QuestionID: "q3", Code: "text_cut"})
 	if p1, p2 := got.Questions[0].Points, got.Questions[1].Points; p1 != 1 || p2 != 12 {
 		t.Errorf("points 0 and 15 give %d and %d, want 1 and 12", p1, p2)
 	}
+}
+
+func TestOpenHints(t *testing.T) {
+	doc := func(s string) string { return docOf(para(text(s))) }
+	t.Run("costs", func(t *testing.T) {
+		for cost, want := range map[int]float64{0: 0, 1: 1, 12: 12, 40: 12} {
+			q, notes := openOne(t, mtf.Question{Type: 6, Points: 1, Hint: mtftest.RTF("підказка"), HintCost: cost})
+			if q.Hint == nil || q.Hint.Cost != want || string(q.Hint.Content) != doc("підказка") || q.Explanation != nil {
+				t.Errorf("cost %d: hint = %+v, want the text for %v", cost, q.Hint, want)
+			}
+			wantNotes(t, notes)
+		}
+	})
+	t.Run("explanation", func(t *testing.T) {
+		got, notes := open(t, mtf.File{Questions: []mtf.Question{
+			{Type: 6, Points: 1, Hint: mtftest.RTF("підказка")},
+			{Type: 6, Points: 1, Comment: mtftest.RTF("пояснення")},
+		}})
+		if q := got.Questions[1]; string(q.Explanation) != doc("пояснення") || q.Hint != nil {
+			t.Errorf("explanation = %s, hint = %+v", q.Explanation, q.Hint)
+		}
+		want := testfmt.DefaultSettings()
+		want.Reveal, want.Explain = "explanations", "end"
+		if !reflect.DeepEqual(got.Settings, want) {
+			t.Errorf("settings = %+v, want %+v", got.Settings, want)
+		}
+		wantNotes(t, notes)
+	})
+	t.Run("hints alone keep the reveal", func(t *testing.T) {
+		got, _ := open(t, mtf.File{Questions: []mtf.Question{{Type: 6, Points: 1, Hint: mtftest.RTF("підказка")}}})
+		if got.Settings.Reveal != "grade" {
+			t.Errorf("reveal = %q, want grade", got.Settings.Reveal)
+		}
+	})
+	t.Run("blank", func(t *testing.T) {
+		got, notes := open(t, mtf.File{Questions: []mtf.Question{{Type: 6, Points: 1, Hint: mtftest.RTF(" \n"), HintCost: 1, Comment: mtftest.RTF("\n\n")}}})
+		if q := got.Questions[0]; q.Hint != nil || q.Explanation != nil || got.Settings.Reveal != "grade" {
+			t.Errorf("hint = %+v, explanation = %s, reveal = %q", q.Hint, q.Explanation, got.Settings.Reveal)
+		}
+		wantNotes(t, notes)
+	})
+	t.Run("pictures", func(t *testing.T) {
+		ms, _ := store(t)
+		wmf := mtftest.WMF(mtftest.BMP(2, 2), false, 0x0F43)
+		want, _, _ := mtf.PictPicture(ms, mtf.Pict{Kind: "wmetafile", Data: wmf})
+		q, notes := openOne(t, mtf.Question{Type: 6, Points: 1, Hint: mtftest.RTF("тут", wmf), Comment: mtftest.RTF("бо", mtftest.WMF(nil, false, 0))})
+		if q.Hint == nil || string(q.Hint.Content) != docOf(para(text("тут")), picture(want)) || string(q.Explanation) != doc("бо") {
+			t.Errorf("hint = %+v, explanation = %s", q.Hint, q.Explanation)
+		}
+		wantNotes(t, notes, wire.OpenNote{QuestionID: "q1", Code: "image_lost", Count: 1})
+	})
+	t.Run("overlong", func(t *testing.T) {
+		_, notes := openOne(t, mtf.Question{Type: 6, Points: 1, Hint: mtftest.RTF(strings.Repeat("я", 25000))})
+		wantNotes(t, notes, wire.OpenNote{QuestionID: "q1", Code: "text_cut"})
+	})
 }
 
 func TestOpenDecodes(t *testing.T) {

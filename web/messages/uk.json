@@ -239,7 +239,6 @@
   "note_image_lost": "зображення не вдалося перенести",
   "note_area_reshaped": "область стала прямокутною",
   "note_order_extra_dropped": "прибрано елементи поза порядком: {count}",
-  "note_hint_dropped": "підказку й пояснення не перенесено",
   "note_text_cut": "задовгий текст скорочено",
   "classes_new": "Новий клас",
   "classes_students": [

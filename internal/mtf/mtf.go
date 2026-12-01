@@ -12,8 +12,8 @@
 //
 // The converter turns what the reader kept into a Klats test. What has no
 // exact counterpart in Klats is approximated or dropped. What needs the
-// teacher's attention, such as a hint or a click area that is not a
-// rectangle, comes back as a note; the description, the author, the grade
+// teacher's attention, such as a click area that is not a rectangle, comes
+// back as a note; the description, the author, the grade
 // table and text styling other than bold, italic, superscript and subscript
 // are dropped without one.
 package mtf
@@ -52,7 +52,8 @@ func Sniff(head []byte) bool {
 // Open reads an .mtf file, stores its pictures in ms and returns the converted
 // test, already decoded by [testfmt.Decode], with an empty ID, and notes on
 // what the teacher should check, in question order. Settings the file has no
-// counterpart for keep [testfmt.DefaultSettings]. A picture that cannot be
+// counterpart for keep [testfmt.DefaultSettings], except that a test with an
+// explanation reveals [testfmt.RevealExplanations] at the end of the test. A picture that cannot be
 // carried over is left out with an "image_lost" note. Errors wrap [ErrDamaged],
 // or are [ErrOldLayout], or are store failures returned as they are. After a
 // store failure, or an [ErrDamaged] found past the first picture, the pictures
@@ -117,7 +118,9 @@ type Question struct {
 	Points  int
 	// Hint and Comment are RTF documents, or "".
 	Hint, Comment string
-	ThemeID       uint32
+	// HintCost is the points opening the hint takes.
+	HintCost int
+	ThemeID  uint32
 	// Answers holds the used answer slots of types 1–5, the leading non-empty
 	// strings, each an RTF document; on type 4 they are the left-hand items.
 	Answers []string

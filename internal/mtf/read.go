@@ -259,7 +259,7 @@ func (w *walker) question() Question {
 	w.skip(4) // always zero
 	w.str()   // always empty
 	q.Hint = w.str()
-	w.skip(4) // hint penalty
+	q.HintCost = int(w.u32())
 	q.Comment = w.str()
 	q.ThemeID = w.u32()
 	w.skip(1) // always 1

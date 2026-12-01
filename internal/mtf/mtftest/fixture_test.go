@@ -18,8 +18,8 @@ var update = flag.Bool("update", false, "write the e2e fixtures instead of check
 // false in three themes, which become tags drawing 1 of questions 1–2, 1 of
 // 3–4 and all of 5–7, and converts with two notes: on question 3's item
 // outside the order and on question 7's L-shaped click area. older-clean.mtf
-// converts with none, and older-many.mtf with a hint_dropped note on each of
-// its 30 questions.
+// converts with none, and older-many.mtf with an order_extra_dropped note on
+// each of its 30 questions.
 var fixtures = map[string][]byte{
 	"older.mtf": Encode(mtf.File{
 		Title:  "Старий тест",
@@ -46,15 +46,15 @@ var fixtures = map[string][]byte{
 				Answers: []string{RTF("4"), RTF("8"), RTF("16")}, Keys: []uint32{0, 1, 0}},
 		},
 	}),
-	"older-many.mtf": Encode(mtf.File{Title: "Багато підказок", Questions: hinted(30)}),
+	"older-many.mtf": Encode(mtf.File{Title: "Багато зауваг", Questions: extras(30)}),
 }
 
-// hinted returns n number questions, each with a hint.
-func hinted(n int) []mtf.Question {
+// extras returns n ordering questions, each with an item outside its order.
+func extras(n int) []mtf.Question {
 	qs := make([]mtf.Question, n)
 	for i := range qs {
-		qs[i] = mtf.Question{Type: 6, Points: 1, Text: RTF("Скільки буде " + strconv.Itoa(i) + " + 1?"),
-			Lo: float64(i + 1), Hi: float64(i + 1), Hint: RTF("Додайте одиницю.")}
+		qs[i] = mtf.Question{Type: 3, Points: 1, Text: RTF("Розташуйте числа за зростанням, варіант " + strconv.Itoa(i+1) + "."),
+			Answers: []string{RTF("1"), RTF("2"), RTF("слово")}, Keys: []uint32{1, 2, 0}}
 	}
 	return qs
 }
