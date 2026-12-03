@@ -214,6 +214,7 @@ function withKbd(parts: MessagePart[]): ReactNode[] {
   parts.forEach((part, i) => {
     if (part.type === "markup-start") key = "";
     else if (part.type === "markup-end") {
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a translated message never reorder
       out.push(<kbd key={i}>{key}</kbd>);
       key = null;
     } else if (part.type === "text") {

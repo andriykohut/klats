@@ -72,6 +72,7 @@ export function Progress({ answered, current, onJump }: ProgressProps) {
           {answered.map((_, i) =>
             onJump ? (
               <button
+                // biome-ignore lint/suspicious/noArrayIndexKey: one segment per question, in test order: i is the question
                 key={i}
                 type="button"
                 className="k-seg"
@@ -81,6 +82,7 @@ export function Progress({ answered, current, onJump }: ProgressProps) {
                 {SEG_BAR}
               </button>
             ) : (
+              // biome-ignore lint/suspicious/noArrayIndexKey: one segment per question, in test order: i is the question
               <span key={i} className="k-seg" {...state(i)}>
                 {SEG_BAR}
               </span>
@@ -104,6 +106,7 @@ export function Progress({ answered, current, onJump }: ProgressProps) {
               {({ close }) =>
                 answered.map((_, i) => (
                   <button
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one cell per question, in test order: i is the question
                     key={i}
                     type="button"
                     className="k-qcell"

@@ -230,6 +230,7 @@ function Rows({ rows }: { rows: ReviewRow[] }) {
   return (
     <ul className="r-rows">
       {rows.map((r, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a read-only review; the rows have no id and keep their order
         <li key={i} className="r-row">
           <span className="r-row-prompt">
             <Rich value={r.prompt} />

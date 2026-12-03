@@ -55,6 +55,7 @@ export function DrawLines(props: {
           if (!sources.some(([t]) => t === line.tag))
             sources.push([line.tag, 0]);
           return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a draw line has no id; its fields follow the line, and removal moves focus itself
             <div key={i} className="s-line">
               <div className="s-line-row">
                 <Count

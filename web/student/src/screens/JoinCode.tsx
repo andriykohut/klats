@@ -46,6 +46,7 @@ export function JoinCode({
   };
 
   // Submits the page's ?code= once, on arrival.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: submits once; a later initial or submit must not submit again
   useEffect(() => {
     if (/^\d{4}$/.test(initial)) void submit(initial);
   }, []);

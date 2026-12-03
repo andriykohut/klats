@@ -151,6 +151,7 @@ export function CardBoard({
   }, []);
 
   // After a keyboard pick, the first slot with room takes focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on a keyboard pick only, against the board as it is at that moment
   useEffect(() => {
     if (!picked || !focusSlot.current) return;
     focusSlot.current = false;
