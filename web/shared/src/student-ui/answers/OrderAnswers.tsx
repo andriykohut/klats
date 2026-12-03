@@ -43,6 +43,7 @@ export function OrderAnswers({
   // React Aria renders a collection one frame after its items change, so the
   // moved row is found on the next one. At the end of the list its button is
   // off, and the other one takes focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-runs when the order changes; the body reads only refs
   useEffect(() => {
     const f = refocus.current;
     if (!f) return;

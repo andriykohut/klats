@@ -150,6 +150,7 @@ export function JournalTable(props: {
               <col style={{ width: qWidth }} />
             ) : (
               Array.from({ length: n }, (_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: one column per question: i is the question
                 <col key={i} style={{ width: qWidth }} />
               ))
             )}
@@ -161,6 +162,7 @@ export function JournalTable(props: {
               <th className="j-n" />
               <th>{m.col_student()}</th>
               {props.before.map((c, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the side columns are a fixed list from the page
                 <th key={i} className={c.className}>
                   {c.head}
                 </th>
@@ -170,6 +172,7 @@ export function JournalTable(props: {
               ) : (
                 Array.from({ length: n }, (_, i) => (
                   <th
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one column per question: i is the question
                     key={i}
                     className="j-q"
                     data-numbered={numbered(i) || undefined}
@@ -179,6 +182,7 @@ export function JournalTable(props: {
                 ))
               )}
               {props.after.map((c, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the side columns are a fixed list from the page
                 <th key={i} className={c.className}>
                   {c.head}
                 </th>
@@ -199,6 +203,7 @@ export function JournalTable(props: {
                 ) : (
                   r.cells.map((c, q) => (
                     // On the td: a pressable cell's Button drops a title.
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one column per question: q is the question
                     <td key={q} className="j-q" title={c.title}>
                       <Cell cell={c} />
                     </td>
@@ -218,12 +223,14 @@ export function JournalTable(props: {
                   <td className="j-q">
                     <span className="j-hist">
                       {props.pct.map((p, q) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: one bar per question: q is the question
                         <Pct key={q} pct={p} number={q + 1} />
                       ))}
                     </span>
                   </td>
                 ) : (
                   props.pct.map((p, q) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one column per question: q is the question
                     <td key={q} className="j-q j-q-pct">
                       {n <= PCT_AS_TEXT ? (
                         <span className="j-pct" data-low={low(p)}>

@@ -90,6 +90,7 @@ function PasteForm({ onAdd }: { onAdd: (names: string[]) => void }) {
           {names.length > 0 ? (
             <ol>
               {names.map((n, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a read-only preview of the pasted names, which can repeat
                 <li key={i}>{n}</li>
               ))}
             </ol>

@@ -60,6 +60,7 @@ export function ChoiceAnswers({
   // Single and multiple choice share this component, so a builder preview that
   // switches between them refits as well. An opened hint takes room above.
   const hintOpen = !!question.hint?.content;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on content, see above; a new restart must not remeasure
   useLayoutEffect(restart, [optionsKey, question.type, hintOpen]);
 
   useLayoutEffect(() => {

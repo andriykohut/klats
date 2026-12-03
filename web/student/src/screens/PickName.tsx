@@ -80,6 +80,7 @@ export function PickName({
     else setNames(info.names);
   }, [info.names]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: release reads only refs and the state setter, so the listeners added once stay current
   useEffect(() => {
     const up = () => {
       pressing.current = false;
@@ -101,6 +102,7 @@ export function PickName({
   }, [onRefresh]);
 
   // A name moving to the other group is re-inserted, which drops its focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-runs after names re-render; the body reads only refs
   useLayoutEffect(() => {
     const id = focused.current;
     if (!id || list.current?.contains(document.activeElement)) return;

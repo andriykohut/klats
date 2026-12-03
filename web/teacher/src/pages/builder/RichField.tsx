@@ -379,6 +379,7 @@ export function RichField(props: {
   gapOff.current = props.gapDisabled ?? false;
   const words = props.gapWords;
   const wordsKey = JSON.stringify([...(words ?? [])]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the words' content, so a rebuilt array with the same words doesn't re-run it
   useEffect(() => {
     if (words && !editor.isDestroyed) setGapWords(editor.view, words);
   }, [wordsKey, editor]);

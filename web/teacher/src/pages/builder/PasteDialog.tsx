@@ -145,6 +145,7 @@ function PasteForm({
           </p>
           <ol>
             {found.map((q, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a read-only preview of the questions found, whose titles can repeat
               <li key={i}>
                 <span className="b-found-type">
                   {TYPE_INFO[q.question.type].name()}
@@ -152,6 +153,7 @@ function PasteForm({
                 <b>{q.title}</b>
                 <ul>
                   {q.rows.map((r, j) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a read-only preview of a question's options, which can repeat
                     <li key={j} data-correct={r.correct || undefined}>
                       {r.text}
                     </li>
@@ -177,6 +179,7 @@ function PasteForm({
               </p>
               <ol className="b-skipped">
                 {skipped.map((s, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a read-only preview of the skipped lines, which can repeat
                   <li key={i}>
                     <b>{s.line}</b>
                     <span>{REASONS[s.reason]()}</span>
