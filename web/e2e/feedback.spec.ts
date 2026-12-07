@@ -109,6 +109,64 @@ test("each answer shows its mark and explanation before the next question", asyn
   ).toBeVisible();
 });
 
+test("a partly answered question is wrong, and its explanation's formula renders", async ({
+  klats,
+}) => {
+  const statement = (id: string, text: string, correct: boolean) => ({
+    id,
+    content: doc(text),
+    correct,
+  });
+  const tf = {
+    ...questionOf("truefalse", "q1", "Які твердження правильні?", {
+      options: [
+        statement("s1", "Земля кругла", true),
+        statement("s2", "Сонце холодне", false),
+      ],
+    }),
+    explanation: {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "math", attrs: { latex: "2^{10}" } }],
+        },
+      ],
+    },
+  };
+  const { code } = await klats.start([tf, BROWSER], FEEDBACK);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+
+  await page
+    .getByRole("radiogroup", { name: "Земля кругла", exact: true })
+    .getByText(m.answer_true(), { exact: true })
+    .click();
+  await button(page, m.test_skip()).click();
+  await expect(mark(page, m.finish_mark_wrong())).toBeVisible();
+  await expect(page.locator(".k-sheet .k-hint .katex")).toBeVisible();
+});
+
+test("a double-click on «Далі» stops at the result", async ({ klats }) => {
+  const { code } = await klats.start([BITS, BROWSER], FEEDBACK);
+  const page = await klats.computer();
+  await joinAs(page, klats, code, NAME);
+
+  await pick(page, BITS, "8");
+  const box = await button(page, m.test_next()).boundingBox();
+  if (!box) throw new Error("no «Далі»");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.click(x, y);
+  await expect(mark(page, m.finish_right())).toBeVisible();
+  // The second click of a double-click lands on the checked sheet's «Далі».
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await page.waitForTimeout(500);
+  await expect(mark(page, m.finish_right())).toBeVisible();
+  await expect(answers(page, BROWSER)).toBeHidden();
+});
+
 test("without a connection the result waits for the end", async ({ klats }) => {
   const { code } = await klats.start([BITS, BROWSER], FEEDBACK);
   const page = await klats.computer();

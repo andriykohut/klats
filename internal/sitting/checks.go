@@ -13,7 +13,7 @@ import (
 // explanation. From then on [Engine.Submit] ignores changes to it, and
 // [Engine.Resume] lists it as checked, on whatever device the participant is
 // moved to. Checking a question again changes nothing and returns the same
-// reply, unless the teacher has since graded a written answer.
+// reply, unless the teacher has since set the question's points.
 //
 // It returns [ErrKicked] if the teacher sent the device back to the name
 // picker, [ErrNotJoined] unless the device writes as a participant of the

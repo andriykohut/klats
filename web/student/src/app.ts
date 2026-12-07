@@ -582,6 +582,7 @@ export async function checkQuestion(questionId: string): Promise<boolean> {
     const reply = await api.check(questionId);
     if (session === s) {
       update({ checks: { ...state.checks, [questionId]: reply } });
+      loadRenderers([{ content: reply.explanation }]);
     }
     return true;
   } catch (err) {

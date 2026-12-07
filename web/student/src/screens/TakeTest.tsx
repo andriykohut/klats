@@ -1,4 +1,4 @@
-import { isAnswered } from "@klats/shared/answers.ts";
+import { hasAnswer, isAnswered } from "@klats/shared/answers.ts";
 import type { Answer } from "@klats/shared/generated/testfmt.ts";
 import type {
   CheckResponse,
@@ -123,7 +123,8 @@ export function TakeTest({
 
   let checked: Checked | undefined;
   if (check) {
-    const mark = check.mark === "wrong" && !answered ? "none" : check.mark;
+    const none = check.mark === "wrong" && !hasAnswer(answers[q.id]);
+    const mark = none ? "none" : check.mark;
     checked = {
       state: "done",
       mark: mark as MarkKind,
@@ -146,7 +147,13 @@ export function TakeTest({
         checked={checked}
       >
         {done ? (
-          <button type="button" className="s-btn" onClick={next}>
+          <button
+            type="button"
+            className="s-btn"
+            // The second click of a double-click on «Далі» lands here once
+            // the reply is quick, and would skip the result unread.
+            onClick={(e) => e.detail < 2 && next()}
+          >
             <span>{last ? m.test_finish() : m.test_next()}</span>
           </button>
         ) : (
