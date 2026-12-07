@@ -108,6 +108,17 @@ Repeat each check in Chrome 109 and in Firefox 115 ESR.
       bulb. The finish screen says «Пояснення з’являться, коли вчитель
       завершить тест», and they replace that line when the test ends. The
       pictures and formulas show, and the list scrolls at 1024×768.
+16. **Explanations right after each answer.** In the same test, choose «Після
+    відповіді» under «Коли показувати пояснення» and start it again. On the
+    student PC, answer one question wrongly and skip one. On the last
+    question, unplug the network cable before «Далі», then plug it back in
+    and finish.
+    - *Expected:* «Вільна» navigation is greyed out in the settings. After
+      «Далі» the answers lock, the mark shows beside the question type and
+      the explanation opens under the question, with its picture and
+      formula; the skipped question says «Без відповіді». Without the
+      network a line says the result comes at the end, and «Завершити»
+      still goes on. The finish screen lists every explanation.
 
 ## 2. The Windows teacher app (Windows 10)
 
