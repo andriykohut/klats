@@ -1,4 +1,5 @@
 import type {
+  CheckResponse,
   ClientError,
   FinishResult,
   HintResponse,
@@ -121,6 +122,10 @@ export const heartbeat = (pending: number) =>
 /** Opens the question's hint, which costs what the test says, however often it is called. */
 export const openHint = (questionId: string) =>
   call<HintResponse>(base, "/api/hint", { questionId });
+
+/** Locks the answer the server holds to the question and returns its mark and explanation. */
+export const check = (questionId: string) =>
+  call<CheckResponse>(base, "/api/check", { questionId });
 
 export const finish = () => call<FinishResult>(base, "/api/finish", {});
 

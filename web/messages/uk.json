@@ -45,6 +45,7 @@
     }
   ],
   "keys_hint": "{#kbd}{letters}{/kbd} або {#kbd}{digits}{/kbd} — обрати відповідь, {#kbd}Enter{/kbd} — далі",
+  "keys_next": "{#kbd}Enter{/kbd} — далі",
   "hint_open": "Підказка",
   "hint_ask_title": "Відкрити підказку?",
   "hint_ask_text": "За це питання ви отримаєте менше балів.",
@@ -70,6 +71,9 @@
   "finish_question": "Питання {number}",
   "finish_right": "Правильно",
   "finish_mark_wrong": "Неправильно",
+  "check_none": "Без відповіді",
+  "check_pending": "Перевірить учитель",
+  "check_offline": "Немає зв’язку з комп’ютером учителя. Результат буде в кінці тесту.",
   "timer_label": "Залишилося часу",
   "timer_left": [
     {
@@ -355,9 +359,9 @@
   "settings_reveal_explanations": "Оцінку, помилки й пояснення",
   "settings_reveal_nothing": "Нічого",
   "settings_explain": "Коли показувати пояснення",
-  "settings_explain_end": "Коли вчитель завершить тест",
-  "settings_explain_finish": "Щойно учень завершить",
-  "settings_explain_answer": "Одразу після відповіді",
+  "settings_explain_end": "Коли завершить учитель",
+  "settings_explain_finish": "Коли завершить учень",
+  "settings_explain_answer": "Після відповіді",
   "settings_nav": "Навігація",
   "settings_nav_free": "Вільна",
   "settings_nav_forward": "Лише вперед",

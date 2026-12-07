@@ -1,0 +1,37 @@
+.k-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5 * var(--k-px));
+  padding: calc(3 * var(--k-px)) calc(12 * var(--k-px)) calc(3 * var(--k-px))
+    calc(8 * var(--k-px));
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: max(13px, calc(17 * var(--k-px)));
+}
+
+.k-mark svg {
+  width: calc(18 * var(--k-px));
+  height: calc(18 * var(--k-px));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.k-mark-right {
+  background: var(--k-right-soft);
+  color: var(--k-right);
+}
+
+.k-mark-wrong {
+  background: var(--k-wrong-soft);
+  color: var(--k-wrong);
+}
+
+/* No icon, so the padding is even on both sides. */
+.k-mark-pending {
+  padding-left: calc(12 * var(--k-px));
+  background: var(--k-soft);
+  color: var(--k-sel);
+}

@@ -83,6 +83,13 @@
   overflow-wrap: anywhere;
 }
 
+.k-check-offline {
+  margin: calc(16 * var(--k-px)) 0 0;
+  color: var(--k-muted);
+  font-weight: 600;
+  font-size: max(14px, calc(17 * var(--k-px)));
+}
+
 .k-qtext p,
 .k-tile-text p {
   margin: 0;

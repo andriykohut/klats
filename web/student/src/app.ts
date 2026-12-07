@@ -2,6 +2,7 @@ import { isAnswered } from "@klats/shared/answers.ts";
 import { hasCode } from "@klats/shared/code/registry.ts";
 import type { Answer } from "@klats/shared/generated/testfmt.ts";
 import type {
+  CheckResponse,
   FinishResult,
   JoinInfo,
   Participant,
@@ -63,6 +64,12 @@ interface State {
   index: number;
   /** The newest answer the student gave to each question, by question id, as the queue holds it. */
   answers: Record<string, Answer>;
+  /**
+   * The server's reply to each checked question, by question id (see
+   * {@link checkQuestion}); null for one checked before the test loaded, until the
+   * reply is fetched again. A checked question takes no more answers.
+   */
+  checks: Record<string, CheckResponse | null>;
   net: { state: ConnectionState; pending: number };
   saveFailed: boolean;
   result: FinishResult | null;
@@ -117,6 +124,7 @@ let state: State = {
   name: "",
   index: 0,
   answers: {},
+  checks: {},
   net: { state: "online", pending: 0 },
   saveFailed: false,
   result: null,
@@ -375,12 +383,14 @@ async function enterTest(name?: string): Promise<void> {
   const answers: Record<string, Answer> = Object.fromEntries(
     test.questions.map((q) => [q.id, queue.current(q.id) ?? {}]),
   );
+  const checked = new Set(res.checked);
   let index = saved?.index ?? 0;
   if (test.navigation === "forward") {
-    // Never before the question after the last answer: a computer the
-    // student was moved to has no saved place, and full storage loses saves.
+    // Never before the question after the last answered or checked one: a
+    // computer the student was moved to has no saved place, and full storage
+    // loses saves.
     const last = test.questions.reduce(
-      (l, q, i) => (isAnswered(q, answers[q.id]) ? i : l),
+      (l, q, i) => (isAnswered(q, answers[q.id]) || checked.has(q.id) ? i : l),
       -1,
     );
     index = Math.max(index, last + 1);
@@ -391,6 +401,7 @@ async function enterTest(name?: string): Promise<void> {
     name: saved?.name ?? "",
     index: Math.min(index, test.questions.length - 1),
     answers,
+    checks: Object.fromEntries(res.checked.map((id) => [id, null])),
     saveFailed: queue.saveFailed,
     result: null,
     deadline: null,
@@ -518,7 +529,7 @@ export function picked(p: Participant): Promise<void> {
 }
 
 export function answer(questionId: string, a: Answer): void {
-  if (!session || state.timeUp) return;
+  if (!session || state.timeUp || questionId in state.checks) return;
   session.queue.set(questionId, a);
   session.conn.flush();
   update({
@@ -548,6 +559,30 @@ export async function openHint(questionId: string): Promise<boolean> {
     update({ test });
     moreMedia(test);
     loadRenderers(fieldsOf(test));
+    return true;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) {
+      await follow({ state: "kicked" });
+    }
+    return false;
+  }
+}
+
+/**
+ * Checks the question once the server holds every answer: the server locks
+ * the answer it holds and replies with its mark and the explanation, which
+ * go into `checks`. Checking a question again, such as after a reload,
+ * fetches the same reply. Resolves to false when there is no connection or
+ * the server refused, which leaves the question unchecked.
+ */
+export async function checkQuestion(questionId: string): Promise<boolean> {
+  const s = session;
+  if (!s || !(await s.conn.drain()) || session !== s) return false;
+  try {
+    const reply = await api.check(questionId);
+    if (session === s) {
+      update({ checks: { ...state.checks, [questionId]: reply } });
+    }
     return true;
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) {

@@ -15,6 +15,7 @@ import {
   answer,
   boot,
   changeAddress,
+  checkQuestion,
   finishTest,
   getState,
   go,
@@ -99,8 +100,10 @@ function App() {
               test={test}
               index={s.index}
               answers={s.answers}
+              check={s.checks[test.questions[s.index].id]}
               onAnswer={answer}
               onHint={openHint}
+              onCheck={checkQuestion}
               onGo={go}
               onReview={() => show({ name: "review" })}
               readOnly={s.timeUp}
