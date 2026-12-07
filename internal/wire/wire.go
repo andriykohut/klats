@@ -96,6 +96,21 @@ type HintResponse struct {
 	Content json.RawMessage `json:"content"`
 }
 
+// CheckRequest is the body of a student device's request to check a question
+// it has answered or skipped, in a test with [StudentTest.Feedback].
+type CheckRequest struct {
+	QuestionID string `json:"questionId"`
+}
+
+// CheckResponse is how a checked question was answered: Mark is "right",
+// "wrong" (also for no answer) or "pending" for a written answer the teacher
+// has yet to grade, as in [Explanation]. Explanation, a rich.Doc, is unset
+// when the question has none.
+type CheckResponse struct {
+	Mark        string          `json:"mark"`
+	Explanation json.RawMessage `json:"explanation,omitempty"`
+}
+
 // FocusRequest is the body of a student device's focus report. Left is true
 // when the page lost focus.
 type FocusRequest struct {
@@ -114,11 +129,14 @@ type Participant struct {
 // StudentTest is the test as a student device receives it: no correct
 // answers, points or scoring rules. Navigation is the test's
 // [testfmt.Settings.Navigation]; the student app alone keeps a "forward" test
-// from going back.
+// from going back, except for checked questions. Feedback is
+// [testfmt.Settings.Feedback]: the app checks each question as the student
+// moves on (see [CheckRequest]), which locks its answer.
 type StudentTest struct {
 	Title      string            `json:"title"`
 	Palette    string            `json:"palette"`
 	Navigation string            `json:"navigation"`
+	Feedback   bool              `json:"feedback"`
 	Questions  []StudentQuestion `json:"questions"`
 }
 
@@ -135,11 +153,14 @@ type StoredAnswer struct {
 // [AnswerChange]) and its current status. SeqBase is the seq every answer
 // change from the device must exceed: it rises by a million each time the
 // teacher moves the participant to another device, so the new device's
-// changes outrank those its old device still holds.
+// changes outrank those its old device still holds. Checked lists the ids of
+// the questions the participant had checked (see [CheckRequest]), in the
+// participant's order.
 type TestResponse struct {
 	ParticipantID string         `json:"participantId"`
 	Test          StudentTest    `json:"test"`
 	Answers       []StoredAnswer `json:"answers"`
+	Checked       []string       `json:"checked"`
 	SeqBase       int64          `json:"seqBase"`
 	Status        Status         `json:"status"`
 }

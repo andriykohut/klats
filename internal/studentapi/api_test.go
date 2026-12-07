@@ -766,3 +766,19 @@ func TestHintRoute(t *testing.T) {
 	}
 	wantError(t, v.do("POST", "/api/hint", devA, wire.HintRequest{QuestionID: "q2"}), 404, "not_found")
 }
+
+func TestCheckRoute(t *testing.T) {
+	v := setupWith(t, func(tst *testfmt.Test, _ *media.Store) {
+		tst.Settings = testfmt.Settings{Reveal: testfmt.RevealExplanations, Explain: testfmt.ExplainAnswer, Navigation: testfmt.NavForward}
+		tst.Questions[0].Explanation = rich("Бо так")
+	})
+	wantError(t, v.do("POST", "/api/check", "short", wire.CheckRequest{QuestionID: "q1"}), 400, "invalid_device")
+	wantError(t, v.do("POST", "/api/check", devA, wire.CheckRequest{QuestionID: "q1"}), 404, "not_joined")
+	v.enter(t, devA, "Шевченко")
+	w := v.do("POST", "/api/check", devA, wire.CheckRequest{QuestionID: "q1"})
+	wantStatus(t, w, 200)
+	if res := decodeBody[wire.CheckResponse](t, w); res.Mark != "wrong" || string(res.Explanation) != string(rich("Бо так")) {
+		t.Errorf("reply = %+v", res)
+	}
+	wantError(t, v.do("POST", "/api/check", devA, wire.CheckRequest{QuestionID: "q9"}), 404, "not_found")
+}

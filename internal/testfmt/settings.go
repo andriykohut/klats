@@ -23,7 +23,8 @@ type Settings struct {
 	Scale  Scale      `json:"scale"`
 	Reveal string     `json:"reveal"`
 	// Explain says when a student sees the explanations under
-	// [RevealExplanations]. It is kept whatever Reveal is.
+	// [RevealExplanations]. It is kept whatever Reveal is. [ExplainAnswer]
+	// with RevealExplanations needs [NavForward] (see [Settings.Feedback]).
 	Explain    string `json:"explain"`
 	Navigation string `json:"navigation"`
 }
@@ -69,9 +70,11 @@ const (
 	RevealNothing      = "nothing"
 
 	// ExplainEnd waits for the teacher to end the test and ExplainFinish for
-	// the student to finish it.
+	// the student to finish it. ExplainAnswer shows each question's explanation
+	// right after its answer, and again when the student finishes.
 	ExplainEnd    = "end"
 	ExplainFinish = "finish"
+	ExplainAnswer = "answer"
 
 	NavFree    = "free"
 	NavForward = "forward"
@@ -149,13 +152,22 @@ func (s *Settings) decode() error {
 	if !slices.Contains([]string{RevealGrade, RevealMistakes, RevealExplanations, RevealNothing}, s.Reveal) {
 		return fmt.Errorf("unknown reveal %q", s.Reveal)
 	}
-	if !slices.Contains([]string{ExplainEnd, ExplainFinish}, s.Explain) {
+	if !slices.Contains([]string{ExplainEnd, ExplainFinish, ExplainAnswer}, s.Explain) {
 		return fmt.Errorf("unknown explain %q", s.Explain)
 	}
 	if !slices.Contains([]string{NavFree, NavForward}, s.Navigation) {
 		return fmt.Errorf("unknown navigation %q", s.Navigation)
 	}
+	if s.Feedback() && s.Navigation != NavForward {
+		return errors.New("explanations after each answer need forward-only navigation")
+	}
 	return nil
+}
+
+// Feedback reports whether a student sees, right after answering each
+// question, whether the answer was right and the question's explanation.
+func (s Settings) Feedback() bool {
+	return s.Reveal == RevealExplanations && s.Explain == ExplainAnswer
 }
 
 // decodeDraw trims the tag of each draw line and rejects a draw outside the

@@ -243,7 +243,7 @@ const uk = {
       ],
       [
         "Підказки й пояснення",
-        "Підказка може коштувати балів, а пояснення учні прочитають після тесту.",
+        "Підказка може коштувати балів, а пояснення учні прочитають після тесту або одразу після відповіді.",
       ],
       ["Що бачать учні в кінці", "Оцінку, помилки й пояснення — або нічого."],
       ["Старі тести", "Файли .mtf відкриваються самі."],
@@ -639,7 +639,7 @@ const en: typeof uk = {
       ],
       [
         "Hints and explanations",
-        "A hint can cost points, and students read the explanations after the test.",
+        "A hint can cost points, and students read the explanations after the test or right after each answer.",
       ],
       [
         "What students see at the end",

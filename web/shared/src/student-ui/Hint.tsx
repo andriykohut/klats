@@ -59,6 +59,25 @@ export function HintPanel({ doc }: { doc: RichDoc }) {
   );
 }
 
+/** A question's explanation, on the same soft panel as an opened hint. */
+export function ExplanationPanel({ doc }: { doc: RichDoc }) {
+  return (
+    <div className="k-hint">
+      {INFO}
+      <div className="k-hint-body">
+        <p className="k-hint-label">{m.finish_explanations()}</p>
+        <RichView doc={doc} />
+      </div>
+    </div>
+  );
+}
+
+const INFO = (
+  <svg className="k-bulb" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.5" />
+  </svg>
+);
+
 const BULB = (
   <svg className="k-bulb" viewBox="0 0 24 24" aria-hidden="true">
     <path d={BULB_PATH} />

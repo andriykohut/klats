@@ -16,11 +16,23 @@ import { chipText } from "../questionTypes";
 import { type RichDoc, RichView } from "../rich/RichView";
 import { AnswerArea } from "./answers/AnswerArea";
 import { BADGE_LETTERS } from "./badges";
-import { HintButton, HintPanel } from "./Hint";
+import { ExplanationPanel, HintButton, HintPanel } from "./Hint";
 import { countBelow } from "./layout";
+import { Mark, type MarkKind } from "./Mark";
 import { popIn, sheet } from "./motion";
 import "./student-ui.css";
 import "./QuestionSheet.css";
+
+/**
+ * What a check of the question (see `TakeTest` in the student app) brought:
+ * "done" with the mark and the question's explanation, when it has one;
+ * "offline" when the check found no connection; "loading" while the reply to
+ * an earlier check is fetched again.
+ */
+export type Checked =
+  | { state: "done"; mark: MarkKind; explanation?: RichDoc }
+  | { state: "offline" }
+  | { state: "loading" };
 
 export interface QuestionSheetProps {
   /** Question number, from 1. */
@@ -39,6 +51,8 @@ export interface QuestionSheetProps {
   onHint?: () => Promise<boolean>;
   /** What sits at the sheet's top right, over the question, such as the test's `Timer`. */
   timer?: ReactNode;
+  /** Set once the question was checked; the caller locks the answers with `readOnly`. */
+  checked?: Checked;
   /** Buttons for the sheet's footer, such as Skip and Next. */
   children?: ReactNode;
 }
@@ -46,7 +60,10 @@ export interface QuestionSheetProps {
 /**
  * One question on the white sheet: its number, the chip that says how to
  * answer, the pill that opens its hint, the text, the opened hint and the
- * answer area of the question's type (see {@link AnswerArea}).
+ * answer area of the question's type (see {@link AnswerArea}). A checked
+ * question has its mark beside the chip, in place of the hint's pill, and its
+ * explanation under the text, or a line saying the result comes at the end
+ * when the check found no connection; the footer then names only Enter.
  *
  * What overflows scrolls while the footer stays in place, with a fade and a
  * «Ще N відповіді нижче» button over the cut edge until the last element
@@ -57,7 +74,7 @@ export interface QuestionSheetProps {
  * keys.
  */
 export function QuestionSheet(props: QuestionSheetProps) {
-  const { number, total, question } = props;
+  const { number, total, question, checked } = props;
   const reduced = useReducedMotionConfig();
   const textId = useId();
   const chipId = useId();
@@ -127,9 +144,12 @@ export function QuestionSheet(props: QuestionSheetProps) {
               <span className="k-chip" id={chipId}>
                 {chipText(question.type)}
               </span>
-              {question.hint && !question.hint.content && (
+              {question.hint && !question.hint.content && !checked && (
                 <HintButton onOpen={props.onHint} disabled={props.readOnly} />
               )}
+              <span aria-live="polite">
+                {checked?.state === "done" && <Mark kind={checked.mark} />}
+              </span>
             </div>
             <div className="k-qtext" id={textId}>
               <RichView doc={question.text} />
@@ -141,6 +161,14 @@ export function QuestionSheet(props: QuestionSheetProps) {
                 )}
               </div>
             )}
+            <div aria-live="polite">
+              {checked?.state === "done" && checked.explanation && (
+                <ExplanationPanel doc={checked.explanation} />
+              )}
+              {checked?.state === "offline" && (
+                <p className="k-check-offline">{m.check_offline()}</p>
+              )}
+            </div>
             <AnswerArea
               question={question}
               answer={props.answer}
@@ -191,7 +219,10 @@ export function QuestionSheet(props: QuestionSheetProps) {
         </div>
       </div>
       <div className="k-sheet-foot">
-        {keys > 0 && (
+        {checked && (
+          <div className="k-keys">{withKbd(m.keys_next.parts())}</div>
+        )}
+        {!checked && keys > 0 && (
           <div className="k-keys">
             {withKbd(
               m.keys_hint.parts({

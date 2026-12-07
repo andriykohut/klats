@@ -30,6 +30,12 @@ type Assignment struct {
 	ExportedAt   sql.NullInt64
 }
 
+type Check struct {
+	ParticipantID string
+	QuestionID    string
+	CheckedAt     int64
+}
+
 type Class struct {
 	ID        string
 	Name      string

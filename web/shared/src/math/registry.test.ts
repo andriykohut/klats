@@ -14,6 +14,7 @@ const one = (q: object): Field[] =>
     title: "t",
     palette: "teal",
     navigation: "free",
+    feedback: false,
     questions: [{ id: "q1", type: "single", text: doc(), options: [], ...q }],
   } as StudentTest);
 

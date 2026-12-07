@@ -146,6 +146,7 @@ type participant struct {
 	late       map[string]bool           // question ids whose answer arrived late, see Engine.Submit
 	overrides  map[string]float64        // question id → points set by the teacher
 	hints      map[string]bool           // ids of the questions whose hint was opened
+	checked    map[string]bool           // ids of the questions checked, see Engine.Check
 
 	// Presence lives only in memory: a restart counts everyone as just seen.
 	lastSeen time.Time
@@ -208,7 +209,8 @@ func (e *Engine) Restore(replace func() error) error {
 }
 
 // loadSitting reads the sitting s, running or ended, with its participants,
-// answers, overrides, opened hints, moved devices and pending name clashes.
+// answers, overrides, opened hints, checked questions, moved devices and
+// pending name clashes.
 func (e *Engine) loadSitting(q *db.Queries, s db.Sitting) (*active, error) {
 	asg, t, err := assignmentTest(q, s.AssignmentID)
 	if err != nil {
@@ -229,7 +231,7 @@ func (e *Engine) loadSitting(q *db.Queries, s db.Sitting) (*active, error) {
 		a.participants = append(a.participants, &participant{
 			id: r.ID, key: key, name: r.DisplayName, class: r.TypedClass.String, device: r.DeviceToken, state: r.State,
 			finishedBy: r.FinishedBy.String, joinedAt: r.JoinedAt, finishedAt: r.FinishedAt.Int64, switches: int(r.WindowSwitches), moves: r.Moves, extraMs: r.ExtraMs, questions: questionsFor(t, r.ID),
-			answers: map[string]testfmt.Answer{}, late: map[string]bool{}, overrides: map[string]float64{}, hints: map[string]bool{}, lastSeen: now,
+			answers: map[string]testfmt.Answer{}, late: map[string]bool{}, overrides: map[string]float64{}, hints: map[string]bool{}, checked: map[string]bool{}, lastSeen: now,
 		})
 	}
 	answers, err := q.ListAnswers(ctx, s.ID)
@@ -258,6 +260,13 @@ func (e *Engine) loadSitting(q *db.Queries, s db.Sitting) (*active, error) {
 	}
 	for _, h := range hints {
 		a.byID(h.ParticipantID).hints[h.QuestionID] = true
+	}
+	checks, err := q.ListChecks(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range checks {
+		a.byID(c.ParticipantID).checked[c.QuestionID] = true
 	}
 	moved, err := q.ListMovedDevices(ctx, s.ID)
 	if err != nil {

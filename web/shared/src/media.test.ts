@@ -16,6 +16,7 @@ test("mediaOf", () => {
     title: "t",
     palette: "teal",
     navigation: "free",
+    feedback: false,
     questions: [
       {
         id: "q1",

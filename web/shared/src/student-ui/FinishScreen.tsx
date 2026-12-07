@@ -10,13 +10,10 @@ import type { Explanation, FinishResult } from "../generated/wire";
 import { gradeFill, gradeText } from "../grades";
 import { m } from "../paraglide/messages.js";
 import { RichView } from "../rich/RichView";
+import { CHECK, CROSS, Mark } from "./Mark";
 import { countUp, popIn, sheet } from "./motion";
 import "./student-ui.css";
 import "./FinishScreen.css";
-
-/** The check and the cross, on a 24×24 grid. */
-const CHECK = "M5 12.5l4.5 4.5L19 7.5";
-const CROSS = "M6 6l12 12M18 6L6 18";
 
 /**
  * The finish sheet. With a result, the grade counts up inside a ring that
@@ -218,16 +215,7 @@ function Entry({ explanation: e }: { explanation: Explanation }) {
     <li>
       <h3 className="k-expl-head">
         {m.finish_question({ number: e.number })}
-        {e.mark === "right" && (
-          <Mark className="k-mark-right" path={CHECK} text={m.finish_right()} />
-        )}
-        {e.mark === "wrong" && (
-          <Mark
-            className="k-mark-wrong"
-            path={CROSS}
-            text={m.finish_mark_wrong()}
-          />
-        )}
+        {(e.mark === "right" || e.mark === "wrong") && <Mark kind={e.mark} />}
       </h3>
       <div className="k-expl-question">
         <RichView doc={e.text} />
@@ -236,16 +224,5 @@ function Entry({ explanation: e }: { explanation: Explanation }) {
         <RichView doc={e.content} />
       </div>
     </li>
-  );
-}
-
-function Mark(props: { className: string; path: string; text: string }) {
-  return (
-    <span className={`k-mark ${props.className}`}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d={props.path} />
-      </svg>
-      {props.text}
-    </span>
   );
 }

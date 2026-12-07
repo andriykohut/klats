@@ -9,6 +9,7 @@ const fiveImages: StudentTest = {
   title: "t",
   palette: "teal",
   navigation: "free",
+  feedback: false,
   questions: [
     {
       id: "q",

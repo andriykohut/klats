@@ -257,6 +257,22 @@ func (q *Queries) InsertAssignment(ctx context.Context, arg InsertAssignmentPara
 	return err
 }
 
+const insertCheck = `-- name: InsertCheck :exec
+INSERT INTO checks (participant_id, question_id, checked_at) VALUES (?, ?, ?)
+ON CONFLICT DO NOTHING
+`
+
+type InsertCheckParams struct {
+	ParticipantID string
+	QuestionID    string
+	CheckedAt     int64
+}
+
+func (q *Queries) InsertCheck(ctx context.Context, arg InsertCheckParams) error {
+	_, err := q.db.ExecContext(ctx, insertCheck, arg.ParticipantID, arg.QuestionID, arg.CheckedAt)
+	return err
+}
+
 const insertEvent = `-- name: InsertEvent :exec
 INSERT INTO events (id, sitting_id, kind, params, created_at, pinned) VALUES (?, ?, ?, ?, ?, ?)
 `
@@ -505,6 +521,34 @@ func (q *Queries) ListAssignments(ctx context.Context) ([]ListAssignmentsRow, er
 			&i.ExportStale,
 			&i.Participants,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listChecks = `-- name: ListChecks :many
+SELECT c.participant_id, c.question_id, c.checked_at FROM checks c JOIN participants p ON p.id = c.participant_id
+WHERE p.sitting_id = ?
+`
+
+func (q *Queries) ListChecks(ctx context.Context, sittingID string) ([]Check, error) {
+	rows, err := q.db.QueryContext(ctx, listChecks, sittingID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Check
+	for rows.Next() {
+		var i Check
+		if err := rows.Scan(&i.ParticipantID, &i.QuestionID, &i.CheckedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -173,8 +173,10 @@ var ErrTooNew = errors.New("testfmt: test made by a newer version")
 // white space or of over 200 characters, a scale kind other than "points12",
 // "percent" or "pass", thresholds that are not 11 strictly rising values in
 // 1-100, a pass mark outside 1-100, a reveal other than "grade", "mistakes",
-// "explanations" or "nothing", an explain other than "end" or "finish" and a
-// navigation other than "free" or "forward" are errors. Every rich-text field
+// "explanations" or "nothing", an explain other than "end", "finish" or
+// "answer", a navigation other than "free" or "forward", and the reveal
+// "explanations" with the explain "answer" and the navigation "free" are
+// errors. Every rich-text field
 // is replaced by the canonical JSON of its parsed rich.Doc (a missing or null
 // field becomes an empty document, except an explanation, which becomes nil),
 // so callers persist the result rather than the input. Draw and question tags

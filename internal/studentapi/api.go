@@ -69,6 +69,7 @@ func newHandler(e *sitting.Engine, hub *events.Hub, assets fs.FS, ms *media.Stor
 	mux.HandleFunc("POST /api/answers", a.device(a.answers))
 	mux.HandleFunc("POST /api/heartbeat", a.device(a.heartbeat))
 	mux.HandleFunc("POST /api/hint", a.device(a.hint))
+	mux.HandleFunc("POST /api/check", a.device(a.check))
 	mux.HandleFunc("POST /api/finish", a.device(a.finish))
 	mux.HandleFunc("POST /api/focus", a.device(a.focus))
 	mux.HandleFunc("POST /api/crash", a.crash)
@@ -171,6 +172,15 @@ func (a *api) hint(w http.ResponseWriter, r *http.Request, device string) {
 		return
 	}
 	res, err := a.e.OpenHint(device, req.QuestionID)
+	reply(w, r, res, err)
+}
+
+func (a *api) check(w http.ResponseWriter, r *http.Request, device string) {
+	var req wire.CheckRequest
+	if !httpx.Decode(w, r, &req, maxBodyBytes) {
+		return
+	}
+	res, err := a.e.Check(device, req.QuestionID)
 	reply(w, r, res, err)
 }
 

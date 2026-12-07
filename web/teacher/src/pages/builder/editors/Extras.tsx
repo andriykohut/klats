@@ -65,7 +65,9 @@ export function Extras(props: {
     seen =
       props.explain === "finish"
         ? m.builder_explanation_finish
-        : m.builder_explanation_end;
+        : props.explain === "answer"
+          ? m.builder_explanation_answer
+          : m.builder_explanation_end;
   }
 
   return (

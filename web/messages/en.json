@@ -44,6 +44,7 @@
     }
   ],
   "keys_hint": "{#kbd}{letters}{/kbd} or {#kbd}{digits}{/kbd} pick an answer, {#kbd}Enter{/kbd} moves on",
+  "keys_next": "{#kbd}Enter{/kbd} moves on",
   "hint_open": "Hint",
   "hint_ask_title": "Open the hint?",
   "hint_ask_text": "You will get fewer points for this question.",
@@ -69,6 +70,9 @@
   "finish_question": "Question {number}",
   "finish_right": "Correct",
   "finish_mark_wrong": "Wrong",
+  "check_none": "No answer",
+  "check_pending": "The teacher will check it",
+  "check_offline": "No connection to the teacher’s computer. You’ll see the result at the end of the test.",
   "timer_label": "Time left",
   "timer_left": [
     {
@@ -345,11 +349,13 @@
   "settings_reveal_explanations": "Their grade, mistakes and explanations",
   "settings_reveal_nothing": "Nothing",
   "settings_explain": "When to show explanations",
-  "settings_explain_end": "When the teacher ends the test",
-  "settings_explain_finish": "As soon as a student finishes",
+  "settings_explain_end": "When the test ends",
+  "settings_explain_finish": "When the student finishes",
+  "settings_explain_answer": "After each answer",
   "settings_nav": "Navigation",
   "settings_nav_free": "Free",
   "settings_nav_forward": "Forward only",
+  "settings_nav_fixed": "Explanations right after each answer need “Forward only” navigation.",
   "builder_start": "Start test",
   "builder_questions": "Questions",
   "builder_count_questions": [
@@ -425,6 +431,7 @@
   "builder_explanation_placeholder": "The explanation’s text",
   "builder_explanation_end": "students will see it once you end the test",
   "builder_explanation_finish": "a student will see it as soon as they finish the test",
+  "builder_explanation_answer": "a student will see it right after answering the question",
   "builder_explanation_hidden": "students won’t see it: change “What students see at the end” in the settings",
   "builder_explanation_remove": "Delete the explanation",
   "builder_explanation_removed": "Explanation deleted",
