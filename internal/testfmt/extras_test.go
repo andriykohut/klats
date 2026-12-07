@@ -129,6 +129,8 @@ func TestDecodeExplain(t *testing.T) {
 		"finish":               {`{"reveal":"explanations","explain":"finish"}`, ExplainFinish},
 		"kept with the grade":  {`{"reveal":"grade","explain":"finish"}`, ExplainFinish},
 		"kept without results": {`{"reveal":"nothing","explain":"finish"}`, ExplainFinish},
+		"answer":               {`{"reveal":"explanations","explain":"answer","navigation":"forward"}`, ExplainAnswer},
+		"answer, kept free":    {`{"reveal":"grade","explain":"answer"}`, ExplainAnswer},
 	} {
 		got := decode(t, []byte(`{"id":"t","title":"T","questions":[],"settings":`+c.settings+`}`)).Settings.Explain
 		if got != c.want {
@@ -137,6 +139,27 @@ func TestDecodeExplain(t *testing.T) {
 	}
 	if _, err := Decode([]byte(`{"id":"t","title":"T","questions":[],"settings":{"explain":"later"}}`)); err == nil {
 		t.Error(`explain "later": want error`)
+	}
+	for _, nav := range []string{``, `,"navigation":"free"`} {
+		if _, err := Decode([]byte(`{"id":"t","title":"T","questions":[],"settings":{"reveal":"explanations","explain":"answer"` + nav + `}}`)); err == nil {
+			t.Errorf(`explanations after each answer with navigation %q: want error`, nav)
+		}
+	}
+}
+
+func TestFeedback(t *testing.T) {
+	for _, c := range []struct {
+		reveal, explain string
+		want            bool
+	}{
+		{RevealExplanations, ExplainAnswer, true},
+		{RevealExplanations, ExplainFinish, false},
+		{RevealMistakes, ExplainAnswer, false},
+	} {
+		s := Settings{Reveal: c.reveal, Explain: c.explain, Navigation: NavForward}
+		if got := s.Feedback(); got != c.want {
+			t.Errorf("%s, %s: Feedback = %v, want %v", c.reveal, c.explain, got, c.want)
+		}
 	}
 }
 

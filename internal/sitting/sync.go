@@ -45,7 +45,8 @@ type delivery struct {
 // Submit stores the device's answer changes and returns their acks with the
 // device's status. A change is stored only when its seq is higher than the
 // seq stored for its participant and question; a lower or equal seq and a
-// change id already seen are acked and ignored, as are changes from a locked
+// change id already seen are acked and ignored, as are changes to a question
+// the participant had checked (see [Engine.Check]) and changes from a locked
 // participant: one who finished on their own, or was finished by the end of
 // the sitting and has since settled (see below). A settled participant still
 // takes what devices it was moved off deliver, as they never showed a result.
@@ -119,7 +120,7 @@ func (e *Engine) deliver(q *db.Queries, device string, changes []wire.AnswerChan
 			*rejected++
 			continue
 		}
-		if p.refuses(device) {
+		if p.refuses(device) || p.checked[c.QuestionID] {
 			continue
 		}
 		seen, err := q.ChangeSeen(ctx, c.ChangeID)
@@ -510,13 +511,19 @@ func (a *active) finishResult(p *participant) wire.FinishResult {
 		if !q.HasExplanation() {
 			continue
 		}
-		mark := markWrong
-		if _, overridden := p.overrides[q.ID]; grading.IsPending(q, p.answers[q.ID], overridden) {
-			mark = markPending
-		} else if r.Full[q.ID] {
-			mark = markRight
-		}
-		res.Explanations = append(res.Explanations, wire.Explanation{Number: i + 1, Mark: mark, Text: q.Text, Content: q.Explanation})
+		res.Explanations = append(res.Explanations, wire.Explanation{Number: i + 1, Mark: markOf(q, p, r), Text: q.Text, Content: q.Explanation})
 	}
 	return res
+}
+
+// markOf returns the [wire.Explanation.Mark] of the participant's answer to q,
+// r being the participant's grade.
+func markOf(q testfmt.Question, p *participant, r grading.Result) string {
+	if _, overridden := p.overrides[q.ID]; grading.IsPending(q, p.answers[q.ID], overridden) {
+		return markPending
+	}
+	if r.Full[q.ID] {
+		return markRight
+	}
+	return markWrong
 }

@@ -133,6 +133,14 @@ ON CONFLICT DO NOTHING;
 SELECT h.* FROM hints h JOIN participants p ON p.id = h.participant_id
 WHERE p.sitting_id = ?;
 
+-- name: InsertCheck :exec
+INSERT INTO checks (participant_id, question_id, checked_at) VALUES (?, ?, ?)
+ON CONFLICT DO NOTHING;
+
+-- name: ListChecks :many
+SELECT c.* FROM checks c JOIN participants p ON p.id = c.participant_id
+WHERE p.sitting_id = ?;
+
 -- name: SetExportStale :exec
 UPDATE assignments SET export_stale = 1, results_rev = results_rev + 1 WHERE id = ?;
 

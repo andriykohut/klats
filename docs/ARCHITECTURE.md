@@ -171,8 +171,21 @@ design follows from where it runs:
    and the student app alone enforces it: the progress strip and the
    review's unanswered questions are not buttons, Skip and Next only go on,
    and a reload or a move resumes at the saved place or the question after
-   the last answered one, whichever is later (`resume`, in
-   `web/student/src/app.ts`). The server does not check positions.
+   the last answered or checked one, whichever is later (`resume`, in
+   `web/student/src/app.ts`). The server does not check positions, except
+   for checked questions (below).
+
+   A test that shows explanations right after each answer (reveal
+   `explanations` with explain `answer`, which needs forward only) carries
+   `feedback: true`. There Next and Skip first wait for the answer queue to
+   drain, then `POST /api/check` stores the question in the `checks` table
+   and replies with the mark of the answer the server holds and the
+   question's explanation; the sheet shows both with the answers locked, and
+   a second Next goes on. From then on `POST /api/answers` acks and ignores
+   changes to that question, and `GET /api/test` lists it in `checked`, so a
+   checked question always shows as checked. Without a connection the
+   question is not checked, the sheet says the result comes at the end, and
+   Next goes on; the page never saw a mark, so the unlocked answer is safe.
 
    Of a question's *hint*, the test says only that there is one and whether
    opening it costs points. The student app asks before it opens one that
@@ -262,8 +275,8 @@ design follows from where it runs:
    results, and `DELETE /api/assignments/{id}/participants/{participantId}`
    one student's row. The foreign keys cascade: an assignment takes its
    sittings, participants, answers, moved devices, overrides and events with
-   it, and a participant takes its answers, opened hints, moved devices and
-   overrides.
+   it, and a participant takes its answers, opened hints, checked questions,
+   moved devices and overrides.
    Deleting a participant also marks the export stale. Both reply 204, 404
    `not_found` for an unknown id (or a participant of another assignment),
    and 409 `sitting_active` while that assignment's sitting runs. The

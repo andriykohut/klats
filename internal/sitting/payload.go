@@ -28,8 +28,9 @@ const moveSeqStride = 1_000_000
 // correct order; a highlight question's body comes as word nodes without
 // target marks, see [testfmt.Question.Words]; explanations are left out, and so
 // is a hint the participant has not opened, see [wire.StudentHint]), the answers
-// stored for the device's participant, that participant's id, its seq base
-// (moves × 1,000,000) and the device's status. It returns [ErrKicked] if the
+// stored for the device's participant, the questions it had checked (see
+// [Engine.Check]), that participant's id, its seq base (moves × 1,000,000) and
+// the device's status. It returns [ErrKicked] if the
 // teacher sent the device back to the name picker and [ErrNotJoined] unless
 // the device writes as a participant in the running sitting.
 func (e *Engine) Resume(device string) (wire.TestResponse, error) {
@@ -52,7 +53,12 @@ func (e *Engine) Resume(device string) (wire.TestResponse, error) {
 		return wire.TestResponse{}, err
 	}
 	res := wire.TestResponse{
-		ParticipantID: p.id, Test: studentTest(e.cur.test, p.questions, p.hints, device), SeqBase: p.moves * moveSeqStride, Status: e.status(device),
+		ParticipantID: p.id, Test: studentTest(e.cur.test, p.questions, p.hints, device), Checked: []string{}, SeqBase: p.moves * moveSeqStride, Status: e.status(device),
+	}
+	for _, q := range p.questions {
+		if p.checked[q.ID] {
+			res.Checked = append(res.Checked, q.ID)
+		}
 	}
 	e.mu.Unlock()
 
@@ -74,7 +80,7 @@ func (e *Engine) Resume(device string) (wire.TestResponse, error) {
 // studentTest returns the questions qs of the test t as the device gets them,
 // hints holding the ids of those whose hint the participant opened.
 func studentTest(t testfmt.Test, qs []testfmt.Question, hints map[string]bool, device string) wire.StudentTest {
-	out := wire.StudentTest{Title: t.Title, Palette: t.Palette, Navigation: t.Settings.Navigation, Questions: make([]wire.StudentQuestion, len(qs))}
+	out := wire.StudentTest{Title: t.Title, Palette: t.Palette, Navigation: t.Settings.Navigation, Feedback: t.Settings.Feedback(), Questions: make([]wire.StudentQuestion, len(qs))}
 	for i, q := range qs {
 		opts := make([]wire.StudentOption, len(q.Options))
 		for j, o := range q.Options {
