@@ -156,6 +156,30 @@ test("the explanation's caption and the settings say when students see it", asyn
   await expect
     .poll(async () => (await saved(page)).settings)
     .toMatchObject({ reveal: "explanations", explain: "finish" });
+
+  // Right after each answer needs forward-only navigation, set with it.
+  dialog = await openSettings(page);
+  const nav = (name: string) =>
+    dialog
+      .getByRole("radiogroup", { name: m.settings_nav() })
+      .getByRole("radio", { name });
+  await pick(m.settings_explain_answer());
+  await expect(nav(m.settings_nav_forward())).toBeChecked();
+  await expect(nav(m.settings_nav_free())).toBeDisabled();
+  await pick(m.settings_reveal_grade());
+  await pick(m.settings_nav_free());
+  await expect(nav(m.settings_nav_free())).toBeChecked();
+  await pick(m.settings_reveal_explanations());
+  await expect(nav(m.settings_nav_forward())).toBeChecked();
+  await page.keyboard.press("Escape");
+  await says(m.builder_explanation_answer());
+  await expect
+    .poll(async () => (await saved(page)).settings)
+    .toMatchObject({
+      reveal: "explanations",
+      explain: "answer",
+      navigation: "forward",
+    });
 });
 
 test("a chatbot's hints and explanations join their questions", async ({

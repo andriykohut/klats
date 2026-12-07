@@ -143,3 +143,8 @@
   display: flex;
   align-items: center;
 }
+
+.s-seg .b-seg-btn[data-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}

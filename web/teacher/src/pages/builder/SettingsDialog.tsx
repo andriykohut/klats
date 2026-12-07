@@ -33,6 +33,7 @@ function Choices<T extends string>(props: {
   label: string;
   value: T;
   options: [T, () => string][];
+  disabled?: T[];
   onChange: (value: T) => void;
 }) {
   return (
@@ -45,7 +46,11 @@ function Choices<T extends string>(props: {
       <Label className="b-lbl">{props.label}</Label>
       <div className="b-seg s-seg">
         {props.options.map(([id, name]) => (
-          <RadioField key={id} value={id}>
+          <RadioField
+            key={id}
+            value={id}
+            isDisabled={props.disabled?.includes(id)}
+          >
             <RadioButton className="b-seg-btn">{name()}</RadioButton>
           </RadioField>
         ))}
@@ -84,6 +89,8 @@ function Toggle(props: {
  * finds it: the minutes of a time limit, the grade table and pass mark of a
  * scale, when explanations show. Only turning off the random draw resets it, to no lines. Each row of
  * the 12-point table stays between its neighbours, from 1 up to 100.
+ * Explanations right after each answer need forward-only navigation: turning
+ * them on sets it, and «Вільна» stays disabled while they are on.
  */
 export function SettingsDialog(props: {
   settings: Settings;
@@ -92,7 +99,14 @@ export function SettingsDialog(props: {
 }) {
   const { settings: s, questions, onChange } = props;
   const questionCount = questions.length;
-  const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
+  const set = (patch: Partial<Settings>) => {
+    const next = { ...s, ...patch };
+    if (next.reveal === "explanations" && next.explain === "answer") {
+      next.navigation = "forward";
+    }
+    onChange(next);
+  };
+  const feedback = s.reveal === "explanations" && s.explain === "answer";
   const setScale = (patch: Partial<Settings["scale"]>) =>
     set({ scale: { ...s.scale, ...patch } });
   const th = s.scale.thresholds;
@@ -216,6 +230,7 @@ export function SettingsDialog(props: {
                         options={[
                           ["end", m.settings_explain_end],
                           ["finish", m.settings_explain_finish],
+                          ["answer", m.settings_explain_answer],
                         ]}
                         onChange={(explain) => set({ explain })}
                       />
@@ -227,8 +242,12 @@ export function SettingsDialog(props: {
                         ["free", m.settings_nav_free],
                         ["forward", m.settings_nav_forward],
                       ]}
+                      disabled={feedback ? ["free"] : []}
                       onChange={(navigation) => set({ navigation })}
                     />
+                    {feedback && (
+                      <p className="b-hint">{m.settings_nav_fixed()}</p>
+                    )}
                   </div>
                   <div>
                     <Choices
