@@ -11,7 +11,7 @@
   "dependencies": {
     "@klats/shared": "workspace:*",
     "katex": "0.19.1",
-    "motion": "14.14.0",
+    "motion": "15.0.1",
     "react": "19.3.1",
     "react-aria-components": "1.22.1",
     "react-dom": "19.3.1"
