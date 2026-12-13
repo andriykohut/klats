@@ -22,10 +22,13 @@ test("a file the system opens lands in the library, and opened again finds its t
   const file = await newFile(klats, testInfo.outputPath("Дроби 7-Б.klats"));
   await klats.create(TEST, undefined, "Вірші");
   const page = await klats.teacher("/classes");
-  // The server announces the file on the event stream, so it must be open.
+  // The server announces the file on the event stream, so it must be open,
+  // and the frame must be drawn: a file announced sooner waits for the
+  // library, as one announced during a lesson does.
   const stream = page.waitForResponse("**/api/events");
   await page.reload();
   await stream;
+  await expect(page.getByRole("link", { name: m.nav_classes() })).toBeVisible();
 
   await klats.opened(file);
   await expect(page).toHaveURL(/\/$/);
