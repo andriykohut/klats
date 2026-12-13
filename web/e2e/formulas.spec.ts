@@ -89,7 +89,8 @@ test("a formula is built from the palette by mouse or keyboard, Tab moves to a f
   await expect(text.locator(".katex .sqrt")).toBeVisible();
   await expect(text.locator(".katex .mfrac")).toHaveCount(0);
 
-  // The caret is back in the text.
+  // The caret is back in the text, a frame after the dialog closes.
+  await expect(text).toBeFocused();
   await page.keyboard.type("!");
   await expect(text).toContainText("!");
   await expect.poll(last).toEqual({

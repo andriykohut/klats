@@ -43,6 +43,8 @@ test("a code block's language is chosen in the builder and saved with the test",
     await expect(language).toBeFocused();
     await page.keyboard.press("Enter");
     await page.getByRole("option", { name }).click();
+    // The editor takes focus back a frame after the list closes.
+    await expect(text).toBeFocused();
   };
 
   await text.click();
