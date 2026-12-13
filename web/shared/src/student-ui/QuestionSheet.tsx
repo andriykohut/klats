@@ -186,8 +186,6 @@ export function QuestionSheet(props: QuestionSheetProps) {
           className="k-more"
           ref={moreRef}
           data-show={below > 0 || undefined}
-          // A leaving button must not take focus while it fades out.
-          inert={below === 0 || undefined}
         >
           <AnimatePresence>
             {below > 0 && (
