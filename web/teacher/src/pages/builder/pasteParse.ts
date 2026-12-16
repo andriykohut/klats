@@ -72,13 +72,7 @@ export interface PastedQuestion {
  * not 0-12 in half points (`cost`).
  */
 export type SkipReason =
-  | "line"
-  | "type"
-  | "picture"
-  | "empty"
-  | "number"
-  | "points"
-  | "cost";
+  "line" | "type" | "picture" | "empty" | "number" | "points" | "cost";
 
 /** The questions read from pasted text, and the lines left out. */
 export interface Pasted {

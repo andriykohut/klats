@@ -2,12 +2,7 @@ import { m } from "./paraglide/messages.js";
 
 /** How the type picker groups question types. */
 export type TypeGroup =
-  | "choice"
-  | "input"
-  | "arrange"
-  | "image"
-  | "text"
-  | "open";
+  "choice" | "input" | "arrange" | "image" | "text" | "open";
 
 /** Every question type, in the type picker's order. */
 export const QUESTION_TYPES: { type: string; group: TypeGroup }[] = [
