@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@klats/shared": "workspace:*",
-    "katex": "0.19.1",
+    "katex": "0.19.3",
     "motion": "15.0.3",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",
@@ -20,10 +20,10 @@
     "@rolldown/plugin-babel": "0.3.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "babel-plugin-react-compiler": "1.0.0",
     "typescript": "7.1.2",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   }
 }
